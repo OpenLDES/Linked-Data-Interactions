@@ -70,7 +70,7 @@ public class LdioLdesClient extends LdioInput {
 		try {
 			while (threadRunning) {
 				checkPause();
-				processModel(memberSupplier.get().getModel());
+				processDataset(memberSupplier.get().getDataset());
 			}
 		} catch (EndOfLdesException e) {
 			log.info("SHUTTING DOWN pipeline {} because end of LDES has been reached", pipelineName);
