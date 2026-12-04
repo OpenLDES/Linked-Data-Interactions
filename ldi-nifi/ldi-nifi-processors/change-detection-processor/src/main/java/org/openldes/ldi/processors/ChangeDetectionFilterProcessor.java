@@ -6,7 +6,6 @@ import org.apache.jena.query.Dataset;
 import org.openldes.ldi.ChangeDetectionFilter;
 import org.openldes.ldi.processors.services.FlowManager;
 import org.openldes.ldi.repositories.HashedStateMemberRepository;
-import org.apache.jena.rdf.model.Model;
 import org.apache.jena.riot.Lang;
 import org.apache.jena.riot.RDFLanguages;
 import org.apache.nifi.annotation.documentation.CapabilityDescription;

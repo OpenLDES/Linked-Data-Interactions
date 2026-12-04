@@ -32,7 +32,7 @@ class SparqlQueryDatasetTest {
 		assertThat(update).contains("DROP SILENT GRAPH <http://ex/g>");
 		assertThat(store.getDefaultModel().size()).isEqualTo(1);
 		assertThat(store.getNamedModel("http://ex/g").size()).isEqualTo(1);
-		assertThat(store.getNamedModel("http://ex/g").listObjects().next().toString()).isEqualTo("named");
+		assertThat(store.getNamedModel("http://ex/g").listObjects().next()).hasToString("named");
 	}
 
 	/**

@@ -12,7 +12,6 @@ import org.openldes.ldi.skolemisation.SkolemizerImpl;
 import org.openldes.ldi.valueobjects.DeleteFunction;
 import org.openldes.ldi.valueobjects.InsertFunction;
 import org.openldes.ldi.valueobjects.SparqlQuery;
-import org.apache.jena.rdf.model.Model;
 import org.apache.jena.riot.Lang;
 import org.apache.jena.riot.RDFLanguages;
 import org.apache.nifi.annotation.documentation.CapabilityDescription;

@@ -2,7 +2,6 @@ package org.openldes.ldi.processors;
 
 import org.openldes.ldi.processors.config.CommonProperties;
 import org.openldes.ldi.processors.repository.SparqlSelectService;
-import org.apache.jena.rdf.model.Model;
 import org.apache.nifi.annotation.documentation.CapabilityDescription;
 import org.apache.nifi.annotation.documentation.Tags;
 import org.apache.nifi.annotation.lifecycle.OnScheduled;

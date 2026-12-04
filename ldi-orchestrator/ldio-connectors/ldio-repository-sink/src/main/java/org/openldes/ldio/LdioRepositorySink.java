@@ -14,7 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.time.ZonedDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ScheduledExecutorService;
@@ -96,7 +96,7 @@ public class LdioRepositorySink implements LdiDatasetOutput {
 	private void writeUncommittedMembers(String fileExtension, RDFWriterBuilder writer) {
 		final File materialisationFolder = new File("materialisation");
 		if (materialisationFolder.exists() || materialisationFolder.mkdir()) {
-			final String fileName = "uncommitted-members-%s.%s".formatted(ZonedDateTime.now().toEpochSecond(), fileExtension);
+			final String fileName = "uncommitted-members-%s.%s".formatted(Instant.now().getEpochSecond(), fileExtension);
 			final File uncommittedMembersFile = new File(materialisationFolder, fileName);
 			writer.output(uncommittedMembersFile.getPath());
 			log.atError().log("Uncommitted members can be found in file: {}", uncommittedMembersFile.getAbsolutePath());
