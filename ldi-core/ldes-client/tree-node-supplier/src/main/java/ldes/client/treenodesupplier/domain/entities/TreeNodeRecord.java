@@ -4,6 +4,7 @@ import ldes.client.treenodefetcher.domain.valueobjects.MutabilityStatus;
 import ldes.client.treenodesupplier.domain.valueobject.TreeNodeStatus;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -24,7 +25,7 @@ public class TreeNodeRecord {
 	private String etag;
 
 	public TreeNodeRecord(String treeNodeUrl) {
-		this(treeNodeUrl, TreeNodeStatus.NOT_VISITED, LocalDateTime.now(), List.of());
+		this(treeNodeUrl, TreeNodeStatus.NOT_VISITED, LocalDateTime.now(ZoneId.systemDefault()), List.of());
 	}
 
 	public TreeNodeRecord(String treeNodeUrl, TreeNodeStatus treeNodeStatus, LocalDateTime earliestNextVisit, List<String> memberIds) {
