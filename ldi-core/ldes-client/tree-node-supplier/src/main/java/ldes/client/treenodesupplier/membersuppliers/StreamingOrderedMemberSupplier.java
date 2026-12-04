@@ -201,13 +201,11 @@ public class StreamingOrderedMemberSupplier implements MemberSupplier {
 				if (memberIdRepository.addMemberIdIfNotExists(member.getId())) {
 					return member;
 				}
-				continue;
-			}
-			if (!frontier.isEmpty()) {
+			} else if (!frontier.isEmpty()) {
 				processNextFrontierNode();
-				continue;
+			} else {
+				throw new EndOfLdesException("No ordered members or frontier nodes left to process.");
 			}
-			throw new EndOfLdesException("No ordered members or frontier nodes left to process.");
 		}
 	}
 
