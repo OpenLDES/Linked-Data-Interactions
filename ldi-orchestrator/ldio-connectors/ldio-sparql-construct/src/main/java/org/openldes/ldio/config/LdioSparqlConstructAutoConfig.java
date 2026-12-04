@@ -22,13 +22,15 @@ public class LdioSparqlConstructAutoConfig {
 	public static class LdioSparqlConstructTransformerConfigurator implements LdioTransformerConfigurator {
 		public static final String QUERY = "query";
 		public static final String INFER = "infer";
+		public static final String KEEP_NAMED_GRAPHS = "keep-named-graphs";
 
 		@Override
 		public LdioTransformer configure(ComponentProperties config) {
 			String queryContents = config.getOptionalPropertyFromFile(QUERY).orElse(config.getProperty(QUERY));
 			Query query = QueryFactory.create(queryContents);
 			boolean inferMode = config.getOptionalBoolean(INFER).orElse(false);
-			return new LdioSparqlConstruct(query, inferMode);
+			boolean keepNamedGraphs = config.getOptionalBoolean(KEEP_NAMED_GRAPHS).orElse(false);
+			return new LdioSparqlConstruct(query, inferMode, keepNamedGraphs);
 		}
 	}
 

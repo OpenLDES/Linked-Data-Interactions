@@ -14,6 +14,9 @@ import org.apache.nifi.processor.ProcessContext;
 import org.apache.nifi.processor.ProcessSession;
 import org.apache.nifi.processor.Relationship;
 import org.apache.nifi.processor.exception.ProcessException;
+import org.openldes.ldi.processors.services.FlowManager;
+import org.openldes.ldi.types.DatasetBridge;
+import org.apache.jena.query.Dataset;
 
 import java.util.List;
 import java.util.Set;
@@ -49,10 +52,15 @@ public class SkolemisationTransformerProcessor extends AbstractProcessor {
 		if(flowFile != null) {
 			try {
 				final Lang mimeType = RDFLanguages.contentTypeToLang(flowFile.getAttribute("mime.type"));
-				final Model inputModel = receiveDataAsModel(session, flowFile, mimeType);
+				final Dataset input = FlowManager.receiveDataAsDataset(session, flowFile, mimeType);
 
-				final Model result = skolemisationTransformer.transform(inputModel);
-				sendRDFToRelation(session, flowFile, result, SUCCESS, mimeType);
+				if (DatasetBridge.hasNamedGraphs(input)) {
+					final Dataset result = skolemisationTransformer.transformDataset(input);
+					FlowManager.sendDatasetToRelation(session, flowFile, result, SUCCESS, mimeType);
+				} else {
+					final Model result = skolemisationTransformer.transform(input.getDefaultModel());
+					sendRDFToRelation(session, flowFile, result, SUCCESS, mimeType);
+				}
 			} catch (Exception e) {
 				getLogger().error("Error executing skolemisation transformation: {}", e.getMessage());
 				session.transfer(flowFile, FAILURE);

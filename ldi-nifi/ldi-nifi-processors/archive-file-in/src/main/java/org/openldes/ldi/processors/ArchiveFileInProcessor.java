@@ -15,6 +15,10 @@ import org.apache.nifi.processor.Relationship;
 import org.apache.nifi.processor.exception.ProcessException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.openldes.ldi.processors.services.FlowManager;
+import org.apache.jena.riot.RDFLanguages;
+import org.apache.jena.query.Dataset;
+import org.openldes.ldi.types.DatasetBridge;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -75,13 +79,32 @@ public class ArchiveFileInProcessor extends AbstractProcessor {
 		try {
 			final Lang dataSourceFormat = getDataSourceFormat(context);
 			archiveFileCrawler.streamArchiveFilePaths().forEach(file -> {
-				Model model = RDFParser.source(file).lang(dataSourceFormat).toModel();
-				sendRDFToRelation(session, session.create(), model, SUCCESS, dataSourceFormat);
+				final Lang quadFormat = quadFormatOf(file, dataSourceFormat);
+				if (quadFormat != null) {
+					Dataset dataset = DatasetBridge.createDataset();
+					RDFParser.source(file).forceLang(quadFormat).parse(dataset);
+					FlowManager.sendDatasetToRelation(session, session.create(), dataset, SUCCESS, dataSourceFormat);
+				} else {
+					Model model = RDFParser.source(file).lang(dataSourceFormat).toModel();
+					sendRDFToRelation(session, session.create(), model, SUCCESS, dataSourceFormat);
+				}
 			});
 		} catch (Exception e) {
 			getLogger().error("Failed to write model to file in archive directory: {}", e.getMessage());
 			session.transfer(session.create(), FAILURE);
 		}
+	}
+
+	/**
+	 * @return the quad format to read the file in, so its named graphs are kept: the format of its extension, such as
+	 * TriG for the <code>.trig</code> files that the archive file out writes for members with named graphs, or the data
+	 * source format for a file without a known extension. Null when the file is to be read as before, with the data
+	 * source format.
+	 */
+	private static Lang quadFormatOf(Path file, Lang dataSourceFormat) {
+		final Lang fileLang = RDFLanguages.pathnameToLang(file.toString());
+		final Lang lang = fileLang != null ? fileLang : dataSourceFormat;
+		return RDFLanguages.isQuads(lang) ? lang : null;
 	}
 
 }

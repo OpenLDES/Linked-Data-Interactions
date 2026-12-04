@@ -101,3 +101,29 @@ management:
 ````
 
 [Apache NiFi]: https://nifi.apache.org/
+
+## Named graphs
+
+Members travel through a pipeline as RDF datasets, so a member can hold named graphs next to its default graph.
+Not every component understands named graphs:
+
+* Components that understand named graphs receive the whole member, named graphs included.
+* Every other component receives the default graph of the member only. A warning is logged the first time this happens
+  for that component, and the member's named graphs are not passed on beyond it.
+
+Members without named graphs are processed exactly as before.
+
+| Component                                                                         | Named graphs                                                                                                                       |
+|:----------------------------------------------------------------------------------|:-----------------------------------------------------------------------------------------------------------------------------------|
+| [RDF Adapter](./ldio-adapters/ldio-rdf-adapter)                                   | Kept when the content is in a quad format, such as TriG, N-Quads or JSON-LD                                                        |
+| [Archive File In](./ldio-inputs)                                                  | Kept for files in a quad format, such as the `.trig` files that File Out writes                                                     |
+| [SPARQL Construct](./ldio-transformers/ldio-sparql-construct)                     | The query can match the member's named graphs with `GRAPH`; see `keep-named-graphs` for named graphs in the result                  |
+| [Skolemisation Transformer](./ldio-transformers/ldio-skolemisation-transformer)   | Kept; blank nodes are skolemised in every graph, including blank nodes that name a graph                                             |
+| [Change Detection Filter](./ldio-transformers/ldio-change-detection-filter)       | Kept; the hash covers every graph                                                                                                   |
+| [HTTP Enricher](./ldio-transformers/ldio-http-enricher)                           | Kept; request properties can be stated in any graph, and the response is added to the default graph                                 |
+| [Console Out](./ldio-outputs/ldio-console-out), [HTTP Out](./ldio-outputs/ldio-http-out), [Kafka Out](./ldio-outputs/ldio-kafka-out), [AMQP Out](./ldio-outputs/ldio-amqp-out) | Written when the content type is a quad format, such as `application/trig`, `application/n-quads` or `application/ld+json`; other formats write the default graph only |
+| File Out                                                                          | A member with named graphs is written as a `.trig` file                                                                              |
+| [HTTP SPARQL Out](./ldio-outputs/ldio-http-sparql-out)                            | Every named graph is inserted in the graph with the same name; with `replacement.enabled`, that graph is dropped first               |
+| [Repository Sink](./ldio-outputs/ldio-repository-sink)                            | Every named graph replaces the graph with the same name in the repository                                                           |
+| [RDB Out](./ldio-outputs/ldio-rdb-out)                                            | The SELECT query can match the member's named graphs with `GRAPH`                                                                    |
+| Other components                                                                  | Receive the default graph only                                                                                                      |

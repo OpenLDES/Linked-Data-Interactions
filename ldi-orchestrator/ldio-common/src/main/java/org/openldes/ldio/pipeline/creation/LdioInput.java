@@ -1,12 +1,14 @@
 package org.openldes.ldio.pipeline.creation;
 
 import org.openldes.ldi.services.ComponentExecutor;
+import org.openldes.ldi.types.DatasetBridge;
 import org.openldes.ldi.types.LdiAdapter;
 import org.openldes.ldi.types.LdiComponent;
 import org.openldes.ldio.pipeline.status.PipelineStatus;
 import org.openldes.ldio.pipeline.status.PipelineStatusTrigger;
 import org.openldes.ldio.pipeline.status.StatusChangeSource;
 import org.openldes.ldio.pipeline.status.events.PipelineStatusEvent;
+import org.apache.jena.query.Dataset;
 import org.apache.jena.rdf.model.Model;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,12 +58,25 @@ public abstract class LdioInput implements LdiComponent {
 
 	public void processInput(LdiAdapter.Content content) {
 		final Supplier<String> failedContentLogSupplier = () -> "Processing below message.%n%n###mime###%n%s%n###content###%n%s".formatted(content.mimeType(), content.content());
-		ldioObserver.observe(() -> adapter.apply(content).forEach(this::processModel), "processInput", failedContentLogSupplier);
+		ldioObserver.observe(() -> DatasetBridge.apply(adapter, content).forEach(this::processDataset), "processInput", failedContentLogSupplier);
 	}
 
 	protected void processModel(Model model) {
 		ldioObserver.increment();
 		ldioObserver.observe(() -> executor.transformLinkedData(model), "processModel");
+	}
+
+	/**
+	 * Puts a member that may hold named graphs on the pipeline. A member without named graphs takes exactly the same
+	 * path as {@link #processModel(Model)}.
+	 */
+	protected void processDataset(Dataset dataset) {
+		if (!DatasetBridge.hasNamedGraphs(dataset)) {
+			processModel(dataset.getDefaultModel());
+			return;
+		}
+		ldioObserver.increment();
+		ldioObserver.observe(() -> executor.transformDataset(dataset), "processModel");
 	}
 
 	public abstract void shutdown();

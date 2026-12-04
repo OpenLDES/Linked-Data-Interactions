@@ -2,7 +2,6 @@ package org.openldes.ldi.processors;
 
 import org.openldes.ldi.processors.config.CommonProperties;
 import org.openldes.ldi.processors.repository.SparqlSelectService;
-import org.apache.jena.rdf.model.Model;
 import org.apache.nifi.annotation.documentation.CapabilityDescription;
 import org.apache.nifi.annotation.documentation.Tags;
 import org.apache.nifi.annotation.lifecycle.OnScheduled;
@@ -17,6 +16,8 @@ import java.util.List;
 import java.util.Set;
 
 import com.google.gson.JsonElement;
+import org.openldes.ldi.processors.services.FlowManager;
+import org.apache.jena.query.Dataset;
 
 import static org.openldes.ldi.processors.config.CommonProperties.DATA_SOURCE_FORMAT;
 import static org.openldes.ldi.processors.config.SparqlProcessorProperties.SPARQL_SELECT_QUERY;
@@ -50,11 +51,11 @@ public class SparqlSelectProcessor extends AbstractProcessor {
 		final FlowFile flowFile = session.get();
 		if (flowFile != null) {
 			try {
-				Model inputModel = receiveDataAsModel(session, flowFile,
+				Dataset input = FlowManager.receiveDataAsDataset(session, flowFile,
 						CommonProperties.getDataSourceFormat(context));
 				String queryString = context.getProperty(SPARQL_SELECT_QUERY).getValue();
 
-				final Iterable<JsonElement> queryResult = sparqlSelectService.executeSelect(inputModel, queryString);
+				final Iterable<JsonElement> queryResult = sparqlSelectService.executeSelectOnDataset(input, queryString);
 
 				sendRDFToRelation(session, flowFile, queryResult.toString(), SUCCESS, MIMETYPE);
 			} catch (Exception e) {

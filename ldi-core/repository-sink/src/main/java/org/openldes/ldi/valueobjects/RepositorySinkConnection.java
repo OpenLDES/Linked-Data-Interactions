@@ -27,6 +27,14 @@ public class RepositorySinkConnection {
 				() -> holder.getConnection().add(model));
 	}
 
+	/**
+	 * Replaces the contents of the given graph by the given model
+	 */
+	public void replaceGraph(Resource graph, Model model) {
+		holder.getConnection().clear(graph);
+		holder.getConnection().add(model, graph);
+	}
+
 	public RepositoryResult<Statement> getStatements(Resource subject, IRI predicate, Value object) {
 		return getNamedGraphIri()
 				.map(namedGraphIri -> holder.getConnection().getStatements(subject, predicate, object, namedGraphIri))

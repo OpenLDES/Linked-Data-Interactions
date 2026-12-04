@@ -24,6 +24,15 @@ public class SparqlProcessorProperties {
 			.addValidator(StandardValidators.BOOLEAN_VALIDATOR)
 			.build();
 
+	public static final PropertyDescriptor KEEP_NAMED_GRAPHS = new PropertyDescriptor.Builder()
+			.name("KEEP_NAMED_GRAPHS")
+			.displayName("Keep named graphs")
+			.description("When true, named graphs in the result of the query stay in one member. When false, every named graph in the result becomes a separate member, together with the result's default graph.")
+			.required(false)
+			.defaultValue(Boolean.FALSE.toString())
+			.addValidator(StandardValidators.BOOLEAN_VALIDATOR)
+			.build();
+
 	public static final PropertyDescriptor SPARQL_CONSTRUCT_QUERY = new PropertyDescriptor.Builder()
 			.name("SPARQL_CONSTRUCT_QUERY")
 			.displayName("SPARQL Construct Query")

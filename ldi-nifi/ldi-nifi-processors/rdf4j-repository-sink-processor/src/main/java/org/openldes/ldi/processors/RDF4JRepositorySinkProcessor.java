@@ -19,6 +19,9 @@ import org.apache.nifi.processor.ProcessContext;
 import org.apache.nifi.processor.ProcessSession;
 import org.apache.nifi.processor.Relationship;
 import org.apache.nifi.processor.exception.ProcessException;
+import org.apache.jena.riot.RDFLanguages;
+import org.apache.jena.query.Dataset;
+import org.openldes.ldi.types.DatasetBridge;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -82,12 +85,25 @@ public class RDF4JRepositorySinkProcessor extends AbstractProcessor {
 		Lang dataSourceFormat = getDataSourceFormat(context);
 
 		try {
-			List<Model> models = flowFiles.stream()
-					.map(flowFile -> FlowManager.receiveData(session, flowFile))
-					.map(content -> RDFParser.fromString(content, dataSourceFormat).context(jenaContext).toModel())
-					.toList();
+			if (RDFLanguages.isQuads(dataSourceFormat)) {
+				List<Dataset> datasets = flowFiles.stream()
+						.map(flowFile -> FlowManager.receiveData(session, flowFile))
+						.map(content -> {
+							final Dataset dataset = DatasetBridge.createDataset();
+							RDFParser.fromString(content, dataSourceFormat).context(jenaContext).parse(dataset);
+							return dataset;
+						})
+						.toList();
 
-			repositorySink.process(models);
+				repositorySink.processDatasets(datasets);
+			} else {
+				List<Model> models = flowFiles.stream()
+						.map(flowFile -> FlowManager.receiveData(session, flowFile))
+						.map(content -> RDFParser.fromString(content, dataSourceFormat).context(jenaContext).toModel())
+						.toList();
+
+				repositorySink.process(models);
+			}
 
 			session.transfer(flowFiles, SUCCESS);
 		} catch (Exception e) {

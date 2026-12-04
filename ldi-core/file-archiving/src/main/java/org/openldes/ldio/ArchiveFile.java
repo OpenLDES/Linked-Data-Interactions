@@ -1,7 +1,9 @@
 package org.openldes.ldio;
 
 import org.openldes.ldi.timestampextractor.TimestampExtractor;
+import org.apache.jena.query.Dataset;
 import org.apache.jena.rdf.model.Model;
+import org.openldes.ldi.types.DatasetBridge;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -32,6 +34,23 @@ public class ArchiveFile {
 		LocalDateTime timestamp = timestampExtractor.extractTimestamp(model);
 		ArchiveDirectory directory = new ArchiveDirectory(archiveRootDir, timestamp);
 		return new ArchiveFile(new FileName(timestamp, directory), directory);
+	}
+
+	/**
+	 * Creates a new ArchiveFile for a member that holds named graphs, to be written as TriG
+	 *
+	 * @param dataset
+	 *            to be archived; its timestamp can be stated in any of its graphs
+	 * @param timestampExtractor
+	 *            extractor to obtain timestamp from the dataset
+	 * @param archiveRootDir
+	 *            root directory of archive
+	 * @return new instance of ArchiveFile, with a <code>.trig</code> file extension
+	 */
+	public static ArchiveFile fromDataset(Dataset dataset, TimestampExtractor timestampExtractor, String archiveRootDir) {
+		LocalDateTime timestamp = timestampExtractor.extractTimestamp(DatasetBridge.readOnlyUnion(dataset));
+		ArchiveDirectory directory = new ArchiveDirectory(archiveRootDir, timestamp);
+		return new ArchiveFile(new FileName(timestamp, directory, FileName.DATASET_FILE_EXTENSION), directory);
 	}
 
 	/**

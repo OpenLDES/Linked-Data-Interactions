@@ -2,7 +2,8 @@ package org.openldes.ldi;
 
 import org.openldes.ldi.entities.HashedStateMember;
 import org.openldes.ldi.repositories.HashedStateMemberRepository;
-import org.openldes.ldi.types.LdiOneToOneTransformer;
+import org.openldes.ldi.types.DatasetBridge;
+import org.openldes.ldi.types.LdiDatasetOneToOneTransformer;
 import com.apicatalog.jsonld.http.media.MediaType;
 import com.apicatalog.rdf.Rdf;
 import com.apicatalog.rdf.RdfDataset;
@@ -10,19 +11,24 @@ import com.apicatalog.rdf.io.error.RdfReaderException;
 import com.apicatalog.rdf.io.error.UnsupportedContentException;
 import com.apicatalog.rdf.io.nquad.NQuadsWriter;
 import io.setl.rdf.normalization.RdfNormalize;
+import org.apache.jena.graph.Node;
+import org.apache.jena.query.Dataset;
+import org.apache.jena.query.DatasetFactory;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.ModelFactory;
 import org.apache.jena.rdf.model.RDFNode;
 import org.apache.jena.rdf.model.Resource;
 import org.apache.jena.riot.Lang;
 import org.apache.jena.riot.RDFWriter;
+import org.apache.jena.riot.RDFWriterBuilder;
 
 import java.io.*;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.List;
+import java.util.function.Consumer;
 
-public class ChangeDetectionFilter implements LdiOneToOneTransformer {
+public class ChangeDetectionFilter implements LdiDatasetOneToOneTransformer {
 	public static final String HASHING_ALGORIHTM = "SHA-256";
 	private static final Lang NORMALIZING_LANG = Lang.NQUADS;
 	private static final MediaType NORMALIZING_MEDIA_TYPE = MediaType.N_QUADS;
@@ -41,15 +47,36 @@ public class ChangeDetectionFilter implements LdiOneToOneTransformer {
 	@Override
 	public Model transform(Model model) {
 		final Resource subject = getSingleNamedNodeFromStateObject(model);
+		return isNewState(subject.getURI(), writer -> writer.source(model)) ? model : ModelFactory.createDefaultModel();
+	}
+
+	/**
+	 * Filters out a state object that may hold named graphs. Its hash covers every graph, and it must contain exactly
+	 * one named node as a subject, across all graphs. A state object without named graphs is hashed exactly as by
+	 * {@link #transform(Model)}.
+	 *
+	 * @param dataset The state object to be filtered
+	 * @return Either the same dataset if not processed yet, otherwise an empty dataset
+	 */
+	@Override
+	public Dataset transformDataset(Dataset dataset) {
+		if (!DatasetBridge.hasNamedGraphs(dataset)) {
+			return DatasetBridge.toDataset(transform(dataset.getDefaultModel()));
+		}
+		final String subject = getSingleNamedNodeFromStateObject(dataset);
+		return isNewState(subject, writer -> writer.source(dataset)) ? dataset : DatasetFactory.create();
+	}
+
+	private boolean isNewState(String subject, Consumer<RDFWriterBuilder> source) {
 		final ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-		canonicalizeInputModel(model, outputStream);
+		canonicalizeInput(source, outputStream);
 		String hashedModel = hashModelBytes(outputStream.toByteArray());
-		final HashedStateMember hashedStateMember = new HashedStateMember(subject.getURI(), hashedModel);
+		final HashedStateMember hashedStateMember = new HashedStateMember(subject, hashedModel);
 		if (hashedStateMemberRepository.containsHashedStateMember(hashedStateMember)) {
-			return ModelFactory.createDefaultModel();
+			return false;
 		}
 		hashedStateMemberRepository.saveHashedStateMember(hashedStateMember);
-		return model;
+		return true;
 	}
 
 	public void close() {
@@ -64,14 +91,28 @@ public class ChangeDetectionFilter implements LdiOneToOneTransformer {
 		return namedNodes.getFirst();
 	}
 
-	private void canonicalizeInputModel(Model model, OutputStream outputStream) {
-		final RdfDataset normalisedDataset = RdfNormalize.normalize(readDatasetFromJenaModel(model));
+	private String getSingleNamedNodeFromStateObject(Dataset dataset) {
+		final List<Node> namedNodes = dataset.asDatasetGraph().stream()
+				.map(quad -> quad.getSubject())
+				.filter(subject -> !subject.isBlank())
+				.distinct()
+				.toList();
+		if (namedNodes.size() != 1) {
+			throw new IllegalStateException("State object must contain exactly one named node");
+		}
+		return namedNodes.getFirst().getURI();
+	}
+
+	private void canonicalizeInput(Consumer<RDFWriterBuilder> source, OutputStream outputStream) {
+		final RdfDataset normalisedDataset = RdfNormalize.normalize(readDatasetFromJena(source));
 		writeToOutputStream(normalisedDataset, outputStream);
 	}
 
-	private RdfDataset readDatasetFromJenaModel(Model model) {
+	private RdfDataset readDatasetFromJena(Consumer<RDFWriterBuilder> source) {
 		final ByteArrayOutputStream receivedModelOutputStream = new ByteArrayOutputStream();
-		RDFWriter.source(model).lang(NORMALIZING_LANG).output(receivedModelOutputStream);
+		final RDFWriterBuilder writer = RDFWriter.create();
+		source.accept(writer);
+		writer.lang(NORMALIZING_LANG).output(receivedModelOutputStream);
 		final InputStream inputStream = new ByteArrayInputStream(receivedModelOutputStream.toByteArray());
 		try {
 			return Rdf.createReader(NORMALIZING_MEDIA_TYPE, inputStream).readDataset();
