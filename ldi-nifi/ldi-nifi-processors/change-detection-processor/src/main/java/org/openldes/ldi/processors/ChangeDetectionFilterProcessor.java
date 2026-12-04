@@ -1,5 +1,7 @@
 package org.openldes.ldi.processors;
 
+import org.apache.jena.query.Dataset;
+
 
 import org.openldes.ldi.ChangeDetectionFilter;
 import org.openldes.ldi.processors.services.FlowManager;
@@ -17,6 +19,7 @@ import org.apache.nifi.processor.AbstractProcessor;
 import org.apache.nifi.processor.ProcessContext;
 import org.apache.nifi.processor.ProcessSession;
 import org.apache.nifi.processor.Relationship;
+import org.openldes.ldi.types.DatasetBridge;
 
 import java.util.List;
 import java.util.Set;
@@ -67,11 +70,13 @@ public class ChangeDetectionFilterProcessor extends AbstractProcessor {
 		final Lang lang = mimeType != null
 				? RDFLanguages.contentTypeToLang(mimeType)
 				: fallbackLang;
-		final Model model = FlowManager.receiveDataAsModel(session, flowFile, lang);
+		final Dataset dataset = FlowManager.receiveDataAsDataset(session, flowFile, lang);
 
-		final Model filteredModel = changeDetectionFilter.transform(model);
+		final boolean ignored = DatasetBridge.hasNamedGraphs(dataset)
+				? changeDetectionFilter.transformDataset(dataset).isEmpty()
+				: changeDetectionFilter.transform(dataset.getDefaultModel()).isEmpty();
 
-		if (filteredModel.isEmpty()) {
+		if (ignored) {
 			session.transfer(flowFile, IGNORED);
 		} else {
 			session.transfer(flowFile, NEW_STATE_RECEIVED);

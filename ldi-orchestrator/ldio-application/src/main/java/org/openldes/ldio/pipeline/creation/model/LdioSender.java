@@ -1,8 +1,10 @@
 package org.openldes.ldio.pipeline.creation.model;
 
+import org.openldes.ldi.types.DatasetBridge;
 import org.openldes.ldi.types.LdiOutput;
 import org.openldes.ldio.pipeline.creation.LdioTransformer;
 import io.micrometer.core.instrument.Metrics;
+import org.apache.jena.query.Dataset;
 import org.apache.jena.rdf.model.Model;
 
 import java.util.List;
@@ -30,6 +32,12 @@ public class LdioSender extends LdioTransformer {
 	@Override
 	public void apply(Model model) {
 		ldiOutputs.parallelStream().forEach(ldiOutput -> ldiOutput.accept(model));
+		Metrics.counter(LDIO_DATA_OUT, PIPELINE_NAME, pipelineName).increment();
+	}
+
+	@Override
+	public void applyDataset(Dataset dataset) {
+		ldiOutputs.parallelStream().forEach(ldiOutput -> DatasetBridge.accept(ldiOutput, dataset));
 		Metrics.counter(LDIO_DATA_OUT, PIPELINE_NAME, pipelineName).increment();
 	}
 }

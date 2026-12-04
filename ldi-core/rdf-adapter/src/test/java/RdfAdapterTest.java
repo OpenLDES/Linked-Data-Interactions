@@ -1,4 +1,6 @@
+import org.apache.jena.query.Dataset;
 import org.apache.jena.riot.RDFDataMgr;
+import org.openldes.ldi.types.DatasetBridge;
 import org.openldes.ldi.RdfAdapter;
 import org.openldes.ldi.types.LdiAdapter;
 import org.apache.jena.rdf.model.Model;
@@ -17,6 +19,8 @@ import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.apache.jena.riot.lang.LangJSONLD11.JSONLD_OPTIONS;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @WireMockTest(httpPort = 10101)
@@ -128,6 +132,40 @@ class RdfAdapterTest {
 
 		// verify that without context, no caching is present
 		WireMock.verify(6, getRequestedFor(urlEqualTo("/context.jsonld")));
+	}
+
+	private static final String TRIG = """
+			<http://ex/s> <http://ex/p> "default" .
+			<http://ex/g> { <http://ex/s> <http://ex/p> "named" . }
+			""";
+
+	@Test
+	void adaptDataset_trig_keepsNamedGraphs() {
+		Dataset result = adapter.applyDataset(LdiAdapter.Content.of(TRIG, Lang.TRIG.getHeaderString()))
+				.findFirst()
+				.orElseThrow();
+
+		assertEquals(1, result.getDefaultModel().size());
+		assertEquals(1, result.getNamedModel("http://ex/g").size());
+	}
+
+	@Test
+	void adapt_trig_keepsDefaultGraphOnly_asBefore() {
+		Model result = adapter.apply(LdiAdapter.Content.of(TRIG, Lang.TRIG.getHeaderString()))
+				.findFirst()
+				.orElseThrow();
+
+		assertEquals(1, result.size());
+	}
+
+	@Test
+	void adaptDataset_turtle_hasNoNamedGraphs() {
+		Dataset result = adapter.applyDataset(LdiAdapter.Content.of("<http://ex/s> <http://ex/p> \"x\" .", "text/turtle"))
+				.findFirst()
+				.orElseThrow();
+
+		assertFalse(DatasetBridge.hasNamedGraphs(result));
+		assertEquals(1, result.getDefaultModel().size());
 	}
 
 }

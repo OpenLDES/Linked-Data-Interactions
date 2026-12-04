@@ -1,6 +1,9 @@
 package org.openldes.ldi.rdf.formatter;
 
+import org.apache.jena.query.Dataset;
 import org.apache.jena.rdf.model.Model;
+import org.apache.jena.rdf.model.ModelFactory;
+import org.apache.jena.sparql.core.DatasetGraph;
 import org.apache.jena.rdf.model.Statement;
 import org.apache.jena.shared.PrefixMapping;
 import org.slf4j.Logger;
@@ -28,6 +31,24 @@ public class PrefixAdder {
 		removePrefixesWithNonCompliantLocalName(nameSpaceMap, localNamesMap);
 		addNameSpacesAsPrefix(model, nameSpaceMap);
 		return model;
+	}
+
+	/**
+	 * Adds prefixes, based on the statements in every graph, to the RDF dataset, which can come in handy for RDF
+	 * formats like <code>application/trig</code>
+	 */
+	public static Dataset addPrefixesToDataset(Dataset dataset) {
+		Map<String, String> nameSpaceMap = new HashMap<>();
+		Map<String, String> localNamesMap = new HashMap<>();
+		final DatasetGraph datasetGraph = dataset.asDatasetGraph();
+		dataset.getDefaultModel().listStatements()
+				.forEach(statement -> extractNamespaces(nameSpaceMap, localNamesMap, statement));
+		datasetGraph.listGraphNodes().forEachRemaining(graphName ->
+				ModelFactory.createModelForGraph(datasetGraph.getGraph(graphName)).listStatements()
+						.forEach(statement -> extractNamespaces(nameSpaceMap, localNamesMap, statement)));
+		removePrefixesWithNonCompliantLocalName(nameSpaceMap, localNamesMap);
+		addNameSpacesAsPrefix(dataset.getPrefixMapping(), nameSpaceMap);
+		return dataset;
 	}
 
 	private static void removePrefixesWithNonCompliantLocalName(Map<String, String> nameSpaceMap,
@@ -82,10 +103,10 @@ public class PrefixAdder {
 				.findFirst();
 	}
 
-	private static void addNameSpacesAsPrefix(Model model, Map<String, String> nameSpaceMap) {
+	private static void addNameSpacesAsPrefix(PrefixMapping prefixMapping, Map<String, String> nameSpaceMap) {
 		nameSpaceMap.forEach((prefix, uri) -> {
 			try {
-				model.setNsPrefix(prefix, uri);
+				prefixMapping.setNsPrefix(prefix, uri);
 			} catch (PrefixMapping.IllegalPrefixException exception) {
 				// If namespace cannot be added as prefix, ignore.
 				LOGGER.warn("IllegalPrefixException: {}", exception.getMessage());

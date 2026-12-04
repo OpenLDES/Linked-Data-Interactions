@@ -16,6 +16,8 @@ The Version Materializer will transform a Version Object to a State Object.
 |:----------------------|:-------------------------------------------------------------------------------------------------------------------|:---------|:--------|:---------------------------------------|:-----------------|
 | _versionOf-property_  | Property that points to the versionOfPath.                                                                         | Yes      | N/A     | "http://purl.org/dc/terms/isVersionOf" | String           |
 | _restrict-to-members_ | Only returns the statements of the node containing the versionOf property, including potential nested blank nodes. | No       | false   | false                                  | true or false    |
+| _versionDelete-property_ | Property that marks a version as a delete, as with `ldes:versionDeletePath`. Only used when _versionDelete-object_ is set. | No | "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" | "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" | String |
+| _versionDelete-object_ | Object of _versionDelete-property_ that marks a version as a delete, as with `ldes:versionDeleteObject`. When not set, deletes are not recognised and every version materialises to a state. | No | N/A | "https://www.w3.org/ns/activitystreams#Delete" | String |
 
 ## Example
 
@@ -72,4 +74,24 @@ transformers:
   - name: Ldio:VersionMaterialiser
     config:
       versionOf-property: http://purl.org/dc/terms/isVersionOf
+```
+
+## Deletes
+
+LDES 1.0 lets a stream mark a version as a delete with `ldes:versionDeletePath` and `ldes:versionDeleteObject`.
+When _versionDelete-object_ is set, a version with this marker materialises to an empty set of triples: its statements,
+including those of the blank nodes it references, are left out. With _restrict-to-members_ enabled, a delete member
+therefore results in an empty model. Without it, only the context around the member is kept.
+
+This is preliminary support: the empty model does not say which entity was deleted, so outputs do not remove a
+previously written state yet. This is followed up in
+[issue #69](https://github.com/OpenLDES/Linked-Data-Interactions/issues/69).
+
+```yaml
+transformers:
+  - name: Ldio:VersionMaterialiser
+    config:
+      versionOf-property: http://purl.org/dc/terms/isVersionOf
+      restrict-to-members: true
+      versionDelete-object: https://www.w3.org/ns/activitystreams#Delete
 ```

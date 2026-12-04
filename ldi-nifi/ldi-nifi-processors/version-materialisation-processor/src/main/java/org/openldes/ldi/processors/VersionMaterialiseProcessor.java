@@ -3,6 +3,7 @@ package org.openldes.ldi.processors;
 import org.openldes.ldi.VersionMaterialiser;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.Property;
+import org.apache.jena.rdf.model.Resource;
 import org.apache.jena.rdf.model.ResourceFactory;
 import org.apache.jena.riot.RDFLanguages;
 import org.apache.nifi.annotation.documentation.CapabilityDescription;
@@ -34,14 +35,21 @@ public class VersionMaterialiseProcessor extends AbstractProcessor {
 
 	@Override
 	public final List<PropertyDescriptor> getSupportedPropertyDescriptors() {
-		return List.of(VERSION_OF_PROPERTY, RESTRICT_TO_MEMBERS);
+		return List.of(VERSION_OF_PROPERTY, RESTRICT_TO_MEMBERS, VERSION_DELETE_PROPERTY, VERSION_DELETE_OBJECT);
 	}
 
 	@OnScheduled
 	public void onScheduled(final ProcessContext context) {
 		Property isVersionOfProperty = ResourceFactory.createProperty(getVersionOfProperty(context));
 
-		versionMaterialiser = new VersionMaterialiser(isVersionOfProperty, restrictToMembers(context));
+		final String versionDeleteObject = getVersionDeleteObject(context);
+		final String versionDeleteProperty = getVersionDeleteProperty(context);
+		final Property deleteProperty = versionDeleteObject == null || versionDeleteProperty == null
+				? null : ResourceFactory.createProperty(versionDeleteProperty);
+		final Resource deleteObject = deleteProperty == null ? null : ResourceFactory.createResource(versionDeleteObject);
+
+		versionMaterialiser = new VersionMaterialiser(isVersionOfProperty, restrictToMembers(context),
+				deleteProperty, deleteObject);
 	}
 
 	@Override

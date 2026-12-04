@@ -3,7 +3,8 @@ package org.openldes.ldio;
 import org.openldes.ldi.rdf.formatter.LdiRdfWriter;
 import org.openldes.ldi.rdf.formatter.LdiRdfWriterProperties;
 import org.openldes.ldi.timestampextractor.TimestampExtractor;
-import org.openldes.ldi.types.LdiOutput;
+import org.openldes.ldi.types.LdiDatasetOutput;
+import org.apache.jena.query.Dataset;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.riot.Lang;
 import org.apache.jena.riot.RDFWriter;
@@ -12,7 +13,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 
 @SuppressWarnings("java:S112")
-public class LdioFileOut implements LdiOutput {
+public class LdioFileOut implements LdiDatasetOutput {
 	public static final String NAME = "Ldio:FileOut";
 	private final TimestampExtractor timestampExtractor;
 	private final String archiveRootDir;
@@ -31,6 +32,20 @@ public class LdioFileOut implements LdiOutput {
 			RDFWriter.source(model).lang(Lang.TURTLE).output(archiveFile.getFilePath());
 		} catch (IOException e) {
 			throw new RuntimeException("Failed to write model to file in archive directory", e);
+		}
+	}
+
+	/**
+	 * Writes a member with named graphs as a TriG file
+	 */
+	@Override
+	public void acceptDataset(Dataset dataset) {
+		ArchiveFile archiveFile = ArchiveFile.fromDataset(dataset, timestampExtractor, archiveRootDir);
+		try {
+			Files.createDirectories(archiveFile.getDirectoryPath());
+			RDFWriter.source(dataset).lang(Lang.TRIG).output(archiveFile.getFilePath());
+		} catch (IOException e) {
+			throw new RuntimeException("Failed to write dataset to file in archive directory", e);
 		}
 	}
 

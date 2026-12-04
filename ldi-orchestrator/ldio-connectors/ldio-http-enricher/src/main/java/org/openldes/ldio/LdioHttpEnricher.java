@@ -7,7 +7,9 @@ import org.openldes.ldio.pipeline.creation.LdioTransformer;
 import org.apache.commons.text.StringEscapeUtils;
 import org.apache.http.HttpHeaders;
 import org.apache.http.entity.ContentType;
+import org.apache.jena.query.Dataset;
 import org.apache.jena.rdf.model.Model;
+import org.openldes.ldi.types.DatasetBridge;
 import org.apache.jena.rdf.model.RDFNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,13 +33,27 @@ public class LdioHttpEnricher extends LdioTransformer {
 
 	@Override
 	public void apply(Model model) {
-		final Request request = createRequest(model);
+		enrich(model, model);
+		this.next(model);
+	}
+
+	/**
+	 * Enriches a member with named graphs. The request properties can be stated in any of its graphs; the response is
+	 * added to its default graph.
+	 */
+	@Override
+	public void applyDataset(Dataset dataset) {
+		enrich(DatasetBridge.readOnlyUnion(dataset), dataset.getDefaultModel());
+		this.nextDataset(dataset);
+	}
+
+	private void enrich(Model requestSource, Model target) {
+		final Request request = createRequest(requestSource);
 		final Response response = requestExecutor.execute(request);
 
 		log.debug("{} {} {}", request.getMethod(), request.getUrl(), response.getHttpStatus());
 
-		addResponseToModel(model, response);
-		this.next(model);
+		addResponseToModel(target, response);
 	}
 
 	private Request createRequest(Model model) {
