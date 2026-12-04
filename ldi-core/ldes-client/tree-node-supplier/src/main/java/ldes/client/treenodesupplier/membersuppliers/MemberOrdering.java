@@ -271,9 +271,9 @@ final class MemberOrdering {
 			}
 			final int transactionComparison = transactionString(transactionId)
 					.compareTo(transactionString(other.transactionId));
-			return transactionComparison != 0
-					? transactionComparison
-					: member.getId().compareTo(other.member.getId());
+			return transactionComparison == 0
+					? member.getId().compareTo(other.member.getId())
+					: transactionComparison;
 		}
 
 		private static String transactionString(RDFNode transactionId) {
