@@ -7,6 +7,8 @@ import org.openldes.ldio.pipeline.exception.PipelineException;
 import org.openldes.ldio.pipeline.exception.PipelineInitialisationException;
 import org.openldes.ldio.pipeline.persistence.PipelineRepository;
 import org.openldes.ldio.pipeline.status.PipelineStatusService;
+import org.openldes.ldio.pipeline.template.PipelineTemplateLink;
+import org.openldes.ldio.pipeline.web.dto.PipelineConfigTO;
 import org.openldes.ldio.pipeline.web.dto.PipelineTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class PipelineServiceImpl implements PipelineService {
@@ -36,13 +39,13 @@ public class PipelineServiceImpl implements PipelineService {
 	}
 
 	@Override
-	public PipelineConfig addPipeline(PipelineConfig pipeline) throws PipelineException {
+	public PipelineConfig addPipeline(PipelineConfig pipeline, PipelineTemplateLink link) throws PipelineException {
 		if (pipelineRepository.exists(pipeline.getName())) {
 			throw new PipelineAlreadyExistsException(pipeline.getName());
 		} else {
 			try {
 				pipelineCreatorService.initialisePipeline(pipeline);
-				pipelineRepository.activateNewPipeline(pipeline);
+				pipelineRepository.activateNewPipeline(pipeline, link);
 				log.atInfo().log("CREATION of pipeline '{}' successfully finished", formatPipelineName(pipeline.getName()));
 				return pipeline;
 			} catch (RuntimeException e) {
@@ -52,13 +55,13 @@ public class PipelineServiceImpl implements PipelineService {
 	}
 
 	@Override
-	public PipelineConfig addPipeline(PipelineConfig pipeline, File persistedFile) throws PipelineException {
+	public PipelineConfig addPipeline(PipelineConfig pipeline, File persistedFile, PipelineTemplateLink link) throws PipelineException {
 		if (pipelineRepository.exists(pipeline.getName())) {
 			throw new PipelineAlreadyExistsException(pipeline.getName());
 		} else {
 			try {
 				pipelineCreatorService.initialisePipeline(pipeline);
-				pipelineRepository.activateExistingPipeline(pipeline, persistedFile);
+				pipelineRepository.activateExistingPipeline(pipeline, persistedFile, link);
 				log.atInfo().log("CREATION of pipeline '{}' successfully finished", formatPipelineName(pipeline.getName()));
 				return pipeline;
 			} catch (RuntimeException e) {
@@ -70,8 +73,23 @@ public class PipelineServiceImpl implements PipelineService {
 	public List<PipelineTO> getPipelines() {
 		return pipelineRepository.getActivePipelines()
 				.stream()
-				.map(config -> PipelineTO.build(config, pipelineStatusService.getPipelineStatus(config.name()), pipelineStatusService.getPipelineStatusChangeSource(config.name())))
+				.map(this::toPipelineTO)
 				.toList();
+	}
+
+	/**
+	 * @param pipelineName the name of the pipeline
+	 * @return the active pipeline, expanded, or empty when it doesn't exist
+	 */
+	public Optional<PipelineTO> getPipeline(String pipelineName) {
+		return pipelineRepository.getActivePipeline(pipelineName).map(this::toPipelineTO);
+	}
+
+	public PipelineTO toPipelineTO(PipelineConfigTO config) {
+		return PipelineTO.build(config,
+				pipelineStatusService.getPipelineStatus(config.name()),
+				pipelineStatusService.getPipelineStatusChangeSource(config.name()),
+				pipelineRepository.getTemplateLink(config.name()).orElse(null));
 	}
 
 	@Override

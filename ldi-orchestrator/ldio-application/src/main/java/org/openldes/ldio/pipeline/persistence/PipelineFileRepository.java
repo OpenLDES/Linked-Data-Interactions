@@ -4,8 +4,10 @@ import org.openldes.ldio.pipeline.OrchestratorConfig;
 import org.openldes.ldio.pipeline.PipelineConfig;
 import org.openldes.ldio.pipeline.exception.PipelineAlreadyExistsException;
 import org.openldes.ldio.pipeline.exception.PipelineParsingException;
+import org.openldes.ldio.pipeline.template.PipelineTemplateLink;
 import org.openldes.ldio.pipeline.web.dto.PipelineConfigTO;
 import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
 import com.fasterxml.jackson.databind.ObjectWriter;
@@ -21,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -31,6 +34,8 @@ import static java.util.Optional.ofNullable;
 public class PipelineFileRepository implements PipelineRepository {
 	public static final String EXTENSION_YML = ".yml";
 	public static final String EXTENSION_YAML = ".yaml";
+	private static final String TEMPLATE_FIELD = "template";
+	private static final String INPUT_FIELD = "input";
 	private final Logger log = LoggerFactory.getLogger(PipelineFileRepository.class);
 	private final Map<String, SavedPipeline> activePipelines;
 	private boolean persistenceEnabled;
@@ -53,62 +58,70 @@ public class PipelineFileRepository implements PipelineRepository {
 		return activePipelines.values().stream().map(SavedPipeline::pipelineConfig).toList();
 	}
 
+	@Override
+	public Optional<PipelineConfigTO> getActivePipeline(String pipelineName) {
+		return ofNullable(activePipelines.get(pipelineName)).map(SavedPipeline::pipelineConfig);
+	}
+
 	/**
-	 * Retrieves a map of inactive pipelines.
+	 * Retrieves a map of inactive pipelines. Pipelines created from a template are not included, see
+	 * {@link #getInactiveLinkedPipelines()}.
 	 *
 	 * @return A map where the keys are File objects representing the persisted files of the pipelines,
 	 * and the values are PipelineConfigTO objects representing the pipeline configurations.
 	 */
 	public Map<File, PipelineConfigTO> getInactivePipelines() {
-		if (persistenceEnabled) {
-			try (Stream<Path> files = Files.list(directory.toPath())) {
-				return files
-						.filter(path -> !Files.isDirectory(path))
-						.filter(path -> path.toFile().getName().endsWith(EXTENSION_YML)
-						                || path.toFile().getName().endsWith(EXTENSION_YAML))
-						.map(path -> {
-							try {
-								return Map.of(path.toFile(), readConfigFile(path));
-							} catch (PipelineParsingException e) {
-								log.error(e.getMessage());
-								return null;
-							}
-						})
-						.filter(Objects::nonNull)
-						.map(Map::entrySet)
-						.flatMap(Collection::stream)
-						.filter(pipelineConfigTOEntry -> !exists(pipelineConfigTOEntry.getValue().name()))
-						.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-			} catch (IOException e) {
-				throw new UncheckedIOException(e);
-			}
-		} else {
-			return Map.of();
-		}
+		return readStoredFiles(node -> isLink(node) ? null : mapper.convertValue(node, PipelineConfigTO.class))
+				.entrySet()
+				.stream()
+				.filter(entry -> !exists(entry.getValue().name()))
+				.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+	}
 
+	/**
+	 * Retrieves the stored pipelines that were created from a template: files with only <code>template</code> and
+	 * <code>parameters</code>.
+	 *
+	 * @return A map of persisted file to template link
+	 */
+	public Map<File, PipelineTemplateLink> getInactiveLinkedPipelines() {
+		return readStoredFiles(node -> isLink(node) ? mapper.convertValue(node, PipelineTemplateLink.class) : null);
 	}
 
 	@Override
-	public void activateNewPipeline(PipelineConfig pipeline) {
+	public void activateNewPipeline(PipelineConfig pipeline, PipelineTemplateLink link) {
 		if (persistenceEnabled) {
-			persistPipelineToFile(pipeline);
+			persistPipelineToFile(pipeline, link);
 		} else {
 			if (exists(pipeline.getName())) {
 				throw new PipelineAlreadyExistsException(pipeline.getName());
 			}
-			activePipelines.put(pipeline.getName(), new SavedPipeline(fromPipelineConfig(pipeline), null));
+			activePipelines.put(pipeline.getName(), new SavedPipeline(fromPipelineConfig(pipeline), null, link));
 		}
 
 	}
 
 	@Override
-	public void activateExistingPipeline(PipelineConfig pipeline, File persistedFile) {
+	public void activateExistingPipeline(PipelineConfig pipeline, File persistedFile, PipelineTemplateLink link) {
 		if (exists(pipeline.getName())) {
 			throw new PipelineAlreadyExistsException(pipeline.getName());
 		}
-		activePipelines.put(pipeline.getName(), new SavedPipeline(fromPipelineConfig(pipeline), persistedFile));
+		activePipelines.put(pipeline.getName(), new SavedPipeline(fromPipelineConfig(pipeline), persistedFile, link));
 	}
 
+	@Override
+	public Optional<PipelineTemplateLink> getTemplateLink(String pipelineName) {
+		return ofNullable(activePipelines.get(pipelineName)).map(SavedPipeline::link);
+	}
+
+	@Override
+	public List<String> getPipelinesLinkedTo(String template) {
+		return activePipelines.entrySet().stream()
+				.filter(entry -> entry.getValue().link() != null && entry.getValue().link().template().equals(template))
+				.map(Map.Entry::getKey)
+				.sorted()
+				.toList();
+	}
 
 	/**
 	 * Deletes a pipeline given its name.
@@ -148,7 +161,41 @@ public class PipelineFileRepository implements PipelineRepository {
 		}
 	}
 
-	private void persistPipelineToFile(PipelineConfig pipeline) {
+	/**
+	 * Reads every pipeline file directly in the directory (subdirectories such as <code>templates/</code> are skipped).
+	 *
+	 * @param converter converts the parsed file; returning <code>null</code> leaves the file out
+	 */
+	private <T> Map<File, T> readStoredFiles(Function<JsonNode, T> converter) {
+		if (!persistenceEnabled) {
+			return Map.of();
+		}
+		try (Stream<Path> files = Files.list(directory.toPath())) {
+			Map<File, T> result = new HashMap<>();
+			files.filter(path -> !Files.isDirectory(path))
+					.filter(path -> path.toFile().getName().endsWith(EXTENSION_YML)
+					                || path.toFile().getName().endsWith(EXTENSION_YAML))
+					.forEach(path -> {
+						try {
+							T value = converter.apply(mapper.readTree(path.toFile()));
+							if (value != null) {
+								result.put(path.toFile(), value);
+							}
+						} catch (IOException | IllegalArgumentException e) {
+							log.error(new PipelineParsingException(path.getFileName().toString()).getMessage());
+						}
+					});
+			return result;
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	private static boolean isLink(JsonNode node) {
+		return node != null && node.has(TEMPLATE_FIELD) && !node.has(INPUT_FIELD);
+	}
+
+	private void persistPipelineToFile(PipelineConfig pipeline, PipelineTemplateLink link) {
 		if (exists(pipeline.getName())) {
 			throw new PipelineAlreadyExistsException(pipeline.getName());
 		}
@@ -167,8 +214,9 @@ public class PipelineFileRepository implements PipelineRepository {
 		}
 
 		try {
-			writer.writeValue(savedFile, pipelineConfig);
-			activePipelines.put(pipeline.getName(), new SavedPipeline(pipelineConfig, savedFile));
+			// A pipeline created from a template is stored as its link only: it is expanded again at every start
+			writer.writeValue(savedFile, link != null ? link : pipelineConfig);
+			activePipelines.put(pipeline.getName(), new SavedPipeline(pipelineConfig, savedFile, link));
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
@@ -182,6 +230,6 @@ public class PipelineFileRepository implements PipelineRepository {
 		return new File(directory, fileName(pipeline));
 	}
 
-	private record SavedPipeline(PipelineConfigTO pipelineConfig, File file) {
+	private record SavedPipeline(PipelineConfigTO pipelineConfig, File file, PipelineTemplateLink link) {
 	}
 }
