@@ -294,7 +294,11 @@ public class TreeNodeProcessor {
 
 	/**
 	 * Holds a bounded number of member ids, forgetting the oldest first.
+	 * <p>
+	 * Equality stays that of a {@link Map}: the maximum size is not part of it, so that the map stays equal to any other
+	 * map with the same entries, and the other way round. The map is private and never compared.
 	 */
+	@SuppressWarnings("java:S2160")
 	private static final class BoundedIdMap extends LinkedHashMap<String, Boolean> {
 		private static final long serialVersionUID = 1L;
 		private final int maximumSize;
