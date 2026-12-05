@@ -1,9 +1,13 @@
 package org.openldes.ldi;
 
 import org.openldes.ldi.exceptions.ObjectIdentifierException;
-import org.openldes.ldi.types.LdiOneToOneTransformer;
+import org.apache.jena.graph.Node;
+import org.apache.jena.query.Dataset;
+import org.apache.jena.sparql.core.DatasetGraph;
+import org.apache.jena.sparql.core.Quad;
+import org.openldes.ldi.types.DatasetBridge;
+import org.openldes.ldi.types.LdiDatasetOneToOneTransformer;
 import org.apache.jena.rdf.model.*;
-import org.apache.jena.rdf.model.impl.StatementImpl;
 
 import java.util.*;
 
@@ -11,13 +15,15 @@ import static org.apache.jena.rdf.model.ResourceFactory.createProperty;
 
 /**
  * Will transform a Version Object into a State Object.
+ * Version identifiers are replaced in subjects, objects and graph names. Other graph names and blank-node
+ * identities are preserved. Models are handled as datasets with only a default graph.
  * <p>
  * When a delete marker is configured, as with {@code ldes:versionDeletePath} and {@code ldes:versionDeleteObject} in
  * LDES 1.0, a version that carries this marker materialises to an empty state: its statements, including those of the
  * blank nodes it references, are left out of the result. For a member that is only the deleted version, the result is
  * an empty set of triples.
  */
-public class VersionMaterialiser implements LdiOneToOneTransformer {
+public class VersionMaterialiser implements LdiDatasetOneToOneTransformer {
 	private final Property versionPredicate;
 	/**
 	 * Represents whether only the statements of the node containing the versionOf property needs to be returned,
@@ -49,113 +55,104 @@ public class VersionMaterialiser implements LdiOneToOneTransformer {
 
 	@Override
 	public Model transform(Model linkedDataModel) {
-		final Model versionMaterialisedModel = ModelFactory.createDefaultModel();
-
-		Map<Resource, Resource> versionIDEntityIDMap = getVersionIDEntityIDMap(linkedDataModel, versionPredicate);
-		Set<Statement> statementsOfDeletedVersions = getStatementsOfDeletedVersions(linkedDataModel);
-
-		List<Statement> deversionedStatements = linkedDataModel.listStatements()
-				.toList().stream()
-				.filter(statement -> !statementsOfDeletedVersions.contains(statement))
-				.filter(statement -> !statement.getPredicate().equals(versionPredicate)) // drop isVersionOf stmts
-				.map(statement -> deversionStatement(versionIDEntityIDMap, statement))
-				.toList();
-
-		versionMaterialisedModel.add(deversionedStatements);
-
-		if (restrictToMembers) {
-			return reduceToLDESMemberOnlyModel(versionMaterialisedModel);
-		}
-		return versionMaterialisedModel;
+		return transform(DatasetBridge.toDataset(linkedDataModel)).getDefaultModel();
 	}
 
-	private Statement deversionStatement(Map<Resource, Resource> versionIdEntityIdMap, Statement statement) {
-		Resource subject = statement.getSubject();
-		RDFNode object = statement.getObject();
-
-		// Statement needs 'de-versioning', replacing the subject.
-		if (versionIdEntityIdMap.containsKey(subject)) {
-			subject = versionIdEntityIdMap.get(subject);
-		}
-
-		// Object references a versioned entity, replace it with the 'de-versioned'
-		// identifier.
-		if (statement.getObject().isResource()
-			&& versionIdEntityIdMap.containsKey(object)) {
-			object = versionIdEntityIdMap.get(object);
-		}
-
-		return new StatementImpl(subject, statement.getPredicate(), object);
+	@Override
+	public Dataset transformDataset(Dataset dataset) {
+		return transform(dataset);
 	}
 
 	/**
-	 * @return the statements of every version marked as a delete, including those of the blank nodes it references
+	 * Materialises a dataset without flattening its graphs or modifying the input. When restricted to members,
+	 * follows tree:member links, or the version subjects when processing an already extracted member without those
+	 * links. A member's own named graph and descriptions of referenced blank nodes are included.
 	 */
-	private Set<Statement> getStatementsOfDeletedVersions(Model model) {
-		if (versionDeleteObject == null) {
-			return Set.of();
-		}
-		final Set<Statement> statements = new HashSet<>();
-		final Deque<Resource> subjects = new ArrayDeque<>(
-				model.listSubjectsWithProperty(versionDeletePredicate, versionDeleteObject).toList());
-		final Set<Resource> visited = new HashSet<>();
-		while (!subjects.isEmpty()) {
-			final Resource subject = subjects.pop();
-			if (visited.add(subject)) {
-				model.listStatements(subject, null, (RDFNode) null).forEach(statement -> {
-					statements.add(statement);
-					if (statement.getObject().isAnon()) {
-						subjects.push(statement.getObject().asResource());
-					}
-				});
+	public Dataset transform(Dataset dataset) {
+		final Model union = DatasetBridge.readOnlyUnion(dataset);
+		final Map<Node, Node> versionIds = getVersionIDEntityIDMap(union);
+		final Set<Node> deletedVersions = getDeletedVersions(union, versionIds.keySet());
+		final DatasetGraph source = dataset.asDatasetGraph();
+		final Set<Quad> deletedQuads = describeMembers(source, deletedVersions);
+		final Dataset result = DatasetBridge.createDataset();
+		result.getPrefixMapping().setNsPrefixes(dataset.getPrefixMapping());
+		final DatasetGraph target = result.asDatasetGraph();
+		source.find().forEachRemaining(quad -> {
+			if (!quad.getPredicate().equals(versionPredicate.asNode()) && !deletedQuads.contains(quad)) {
+				target.add(Quad.create(
+						Quad.isDefaultGraph(quad.getGraph()) ? quad.getGraph() : deversion(versionIds, quad.getGraph()),
+						deversion(versionIds, quad.getSubject()), quad.getPredicate(),
+						deversion(versionIds, quad.getObject())));
 			}
+		});
+		if (!restrictToMembers) {
+			return result;
 		}
-		return statements;
+		final Set<Node> members = new HashSet<>();
+		union.listObjectsOfProperty(createProperty(Tree.MEMBER.toString()))
+				.filterKeep(RDFNode::isResource).forEachRemaining(member -> members.add(member.asNode()));
+		if (members.isEmpty()) {
+			members.addAll(versionIds.keySet());
+		}
+		final Set<Node> materialisedMembers = new HashSet<>();
+		members.stream().filter(member -> !deletedVersions.contains(member))
+				.map(member -> deversion(versionIds, member)).forEach(materialisedMembers::add);
+		final Dataset restricted = DatasetBridge.createDataset();
+		restricted.getPrefixMapping().setNsPrefixes(result.getPrefixMapping());
+		describeMembers(target, materialisedMembers).forEach(restricted.asDatasetGraph()::add);
+		return restricted;
 	}
 
-	private static Map<Resource, Resource> getVersionIDEntityIDMap(Model model, Property isVersionOfPredicate) {
-		Map<Resource, Resource> map = new HashMap<>();
-		model.listStatements(null, isVersionOfPredicate, (RDFNode) null).forEach(memberStatement -> {
+	private static Node deversion(Map<Node, Node> versionIds, Node node) {
+		return versionIds.getOrDefault(node, node);
+	}
+
+	private Set<Node> getDeletedVersions(Model union, Set<Node> versions) {
+		final Set<Node> deleted = new HashSet<>();
+		if (versionDeleteObject != null) {
+			for (Node version : versions) {
+				if (union.contains(union.asRDFNode(version).asResource(), versionDeletePredicate, versionDeleteObject)) {
+					deleted.add(version);
+				}
+			}
+		}
+		return deleted;
+	}
+
+	private Map<Node, Node> getVersionIDEntityIDMap(Model model) {
+		Map<Node, Node> map = new HashMap<>();
+		model.listStatements(null, versionPredicate, (RDFNode) null).forEach(memberStatement -> {
 			if (!memberStatement.getObject().isResource()) {
 				throw new ObjectIdentifierException(memberStatement);
 			}
-			map.put(memberStatement.getSubject(), memberStatement.getObject().asResource());
+			map.put(memberStatement.getSubject().asNode(), memberStatement.getObject().asNode());
 		});
 		return map;
 	}
 
 	/**
-	 * Builds a model limited to statements about the ldes:member, including
-	 * potential nested blank nodes.
-	 * Excludes statements about referenced entities, provided as context.
-	 *
-	 * @param inputModel The model to reduce.
-	 * @return The reduced model.
+	 * Collects descriptions across graphs, including a focus node's own named graph. Blank nodes reached through
+	 * objects are expanded once, including any graph they name, so cross-graph references and cycles are preserved.
 	 */
-	private Model reduceToLDESMemberOnlyModel(Model inputModel) {
-		Deque<Resource> subjectsOfIncludedStatements = new ArrayDeque<>();
-		Model ldesMemberModel = ModelFactory.createDefaultModel();
-
-		// LDES Member statements
-		inputModel.listStatements(null, createProperty(Tree.MEMBER.toString()), (RDFNode) null)
-				.forEach(memberStatement -> subjectsOfIncludedStatements.push((Resource) memberStatement.getObject()));
-
-		/*
-		 * LDES members can contain blank node references. All statements of those blank
-		 * nodes
-		 * need to be included in the output as well. Blank nodes can be nested,
-		 * hence the need to keep track of them with a stack.
-		 */
-		while (!subjectsOfIncludedStatements.isEmpty()) {
-			Resource subject = subjectsOfIncludedStatements.pop();
-			inputModel.listStatements(subject, null, (RDFNode) null).forEach((Statement includedStatement) -> {
-				ldesMemberModel.add(includedStatement);
-				RDFNode object = includedStatement.getObject();
-				if (object.isAnon()) {
-					subjectsOfIncludedStatements.push(object.asResource());
-				}
-			});
+	private static Set<Quad> describeMembers(DatasetGraph source, Set<Node> members) {
+		final Set<Quad> description = new HashSet<>();
+		final Deque<Node> pending = new ArrayDeque<>(members);
+		final Set<Node> visited = new HashSet<>();
+		while (!pending.isEmpty()) {
+			final Node focus = pending.pop();
+			if (visited.add(focus)) {
+				source.find(Node.ANY, focus, Node.ANY, Node.ANY)
+						.forEachRemaining(quad -> addDescriptionQuad(quad, description, pending));
+				source.find(focus, Node.ANY, Node.ANY, Node.ANY)
+						.forEachRemaining(quad -> addDescriptionQuad(quad, description, pending));
+			}
 		}
-		return ldesMemberModel;
+		return description;
+	}
+
+	private static void addDescriptionQuad(Quad quad, Set<Quad> description, Deque<Node> pending) {
+		if (description.add(quad) && quad.getObject().isBlank()) {
+			pending.push(quad.getObject());
+		}
 	}
 }

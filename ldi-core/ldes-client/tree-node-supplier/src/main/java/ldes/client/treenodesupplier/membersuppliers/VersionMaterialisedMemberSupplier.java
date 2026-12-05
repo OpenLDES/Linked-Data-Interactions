@@ -2,7 +2,7 @@ package ldes.client.treenodesupplier.membersuppliers;
 
 import org.openldes.ldi.VersionMaterialiser;
 import ldes.client.treenodesupplier.domain.valueobject.SuppliedMember;
-import org.apache.jena.rdf.model.Model;
+import org.apache.jena.query.Dataset;
 
 /**
  * This is a decorator for the {@link MemberSupplier} which makes it possible to materialize the version objects to
@@ -25,7 +25,7 @@ public class VersionMaterialisedMemberSupplier extends MemberSupplierDecorator {
 	@Override
 	public SuppliedMember get() {
 		final SuppliedMember suppliedMember = super.get();
-		final Model stateObject = versionMaterialiser.transform(suppliedMember.getModel());
+		final Dataset stateObject = versionMaterialiser.transform(suppliedMember.getDataset());
 		return new SuppliedMember(suppliedMember.getId(), stateObject);
 	}
 }

@@ -5,6 +5,7 @@ import org.openldes.ldio.pipeline.creation.LdioTransformer;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.Property;
 import org.apache.jena.rdf.model.RDFNode;
+import org.apache.jena.query.Dataset;
 
 public class LdioVersionMaterialiser extends LdioTransformer {
 	public static final String NAME = "Ldio:VersionMaterialiser";
@@ -26,5 +27,10 @@ public class LdioVersionMaterialiser extends LdioTransformer {
 	@Override
 	public void apply(Model model) {
 		this.next(versionMaterialiser.transform(model));
+	}
+
+	@Override
+	public void applyDataset(Dataset dataset) {
+		this.nextDataset(versionMaterialiser.transform(dataset));
 	}
 }

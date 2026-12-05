@@ -10,6 +10,20 @@ title: Version Materializer
 
 The Version Materializer will transform a Version Object to a State Object.
 
+It accepts RDF datasets and keeps named graphs. Version identifiers are replaced by their entity identifiers in
+subjects, objects and graph names. For example, a payload graph named `ex:version1` becomes `ex:entity` when
+`ex:version1 dct:isVersionOf ex:entity` is present. Other graph names, including blank graph names, are preserved.
+Version links and delete markers can be stated in any graph.
+
+With _restrict-to-members_, `tree:member` links select the members. For an already extracted member without these
+links, the version subjects are used instead. The result includes each selected member's own graph and the
+descriptions and graphs of referenced blank nodes; unrelated context is excluded.
+
+The Java component exposes `Dataset transform(Dataset)` and implements `LdiDatasetOneToOneTransformer`.
+Existing callers can continue to use `Model transform(Model)`, which treats the model as the default graph of a
+dataset and returns the materialised default graph. The client supplier, LDIO transformer and NiFi processor use
+the dataset method; NiFi requires a quad format such as TriG, N-Quads or JSON-LD to retain named graphs.
+
 ## Config
 
 | Property              | Description                                                                                                        | Required | Default | Example                                | Supported values |
@@ -79,9 +93,10 @@ transformers:
 ## Deletes
 
 LDES 1.0 lets a stream mark a version as a delete with `ldes:versionDeletePath` and `ldes:versionDeleteObject`.
-When _versionDelete-object_ is set, a version with this marker materialises to an empty set of triples: its statements,
-including those of the blank nodes it references, are left out. With _restrict-to-members_ enabled, a delete member
-therefore results in an empty model. Without it, only the context around the member is kept.
+When _versionDelete-object_ is set, a version with this marker materialises to an empty set of quads: its statements,
+its own named graph, and descriptions and graphs of referenced blank nodes are left out. With _restrict-to-members_
+enabled, a delete member therefore results in an empty dataset. Without it, only the context around the member is
+kept. A delete marker on a nested resource that has no version link does not mark the enclosing member as deleted.
 
 This is preliminary support: the empty model does not say which entity was deleted, so outputs do not remove a
 previously written state yet. This is followed up in
