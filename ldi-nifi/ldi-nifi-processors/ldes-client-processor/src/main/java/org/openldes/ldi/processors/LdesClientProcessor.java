@@ -20,6 +20,7 @@ import ldes.client.treenodesupplier.membersuppliers.MemberSupplier;
 import ldes.client.treenodesupplier.membersuppliers.MemberSupplierImpl;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.riot.Lang;
+import org.apache.jena.riot.RDFLanguages;
 import org.apache.jena.riot.RDFWriter;
 import org.apache.nifi.annotation.behavior.Stateful;
 import org.apache.nifi.annotation.documentation.CapabilityDescription;
@@ -153,9 +154,16 @@ public class LdesClientProcessor extends AbstractProcessor {
 			session.putAttribute(flowFile, "ldes.shacleshapes", eventStreamProperties.getShaclShapeUri());
 		}
 		Lang dataDestinationFormat = LdesProcessorProperties.getDataDestinationFormat(context);
-		FlowManager.sendRDFToRelation(session, flowFile,
-				convertModelToString(memberRecord.getModel(), dataDestinationFormat),
-				DATA_RELATIONSHIP, dataDestinationFormat);
+		if (RDFLanguages.isQuads(dataDestinationFormat)) {
+			// keeps the named graphs of the member
+			FlowManager.sendDatasetToRelation(session, flowFile, memberRecord.getDataset(),
+					DATA_RELATIONSHIP, dataDestinationFormat);
+		} else {
+			// a triple format cannot hold named graphs: write all graphs of the member merged into one
+			FlowManager.sendRDFToRelation(session, flowFile,
+					convertModelToString(memberRecord.getModel(), dataDestinationFormat),
+					DATA_RELATIONSHIP, dataDestinationFormat);
+		}
 	}
 
 	@OnRemoved
