@@ -2,7 +2,9 @@ package org.openldes.ldio;
 
 import org.openldes.ldi.ChangeDetectionFilter;
 import org.openldes.ldio.pipeline.creation.LdioTransformer;
+import org.apache.jena.query.Dataset;
 import org.apache.jena.rdf.model.Model;
+import org.openldes.ldi.types.DatasetBridge;
 import org.apache.jena.rdf.model.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +26,17 @@ public class LdioChangeDetectionFilter extends LdioTransformer {
 			return;
 		}
 		this.next(filteredModel);
+	}
+
+	@Override
+	public void applyDataset(Dataset dataset) {
+		final Dataset filteredDataset = changeDetectionFilter.transformDataset(dataset);
+		if (filteredDataset.isEmpty()) {
+			log.atInfo().log("State member {} ignored: no changes detected",
+					extractSubjectFromModel(DatasetBridge.readOnlyUnion(dataset)));
+			return;
+		}
+		this.nextDataset(filteredDataset);
 	}
 
 	public void shutdown() {

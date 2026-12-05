@@ -17,6 +17,9 @@ import org.apache.nifi.processor.ProcessContext;
 import org.apache.nifi.processor.ProcessSession;
 import org.apache.nifi.processor.Relationship;
 import org.apache.nifi.processor.exception.ProcessException;
+import org.openldes.ldi.processors.services.FlowManager;
+import org.openldes.ldi.types.DatasetBridge;
+import org.apache.jena.query.Dataset;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -70,13 +73,23 @@ public class ArchiveFileOutProcessor extends AbstractProcessor {
 
 	private void archiveFile(ProcessContext context, ProcessSession session, FlowFile flowFile) throws IOException {
 		Lang dataSourceFormat = getDataSourceFormat(context);
-		Model model = receiveDataAsModel(session, flowFile, dataSourceFormat);
+		Dataset dataset = FlowManager.receiveDataAsDataset(session, flowFile, dataSourceFormat);
+		if (!DatasetBridge.hasNamedGraphs(dataset)) {
+			Model model = dataset.getDefaultModel();
 
-		ArchiveFile archiveFile = ArchiveFile.from(model, timestampExtractor, archiveRootDir);
+			ArchiveFile archiveFile = ArchiveFile.from(model, timestampExtractor, archiveRootDir);
+			Files.createDirectories(archiveFile.getDirectoryPath());
+			RDFWriter.source(model).lang(Lang.TURTLE).output(archiveFile.getFilePath());
+
+			sendRDFToRelation(session, flowFile, model, SUCCESS, dataSourceFormat);
+			return;
+		}
+
+		ArchiveFile archiveFile = ArchiveFile.fromDataset(dataset, timestampExtractor, archiveRootDir);
 		Files.createDirectories(archiveFile.getDirectoryPath());
-		RDFWriter.source(model).lang(Lang.TURTLE).output(archiveFile.getFilePath());
+		RDFWriter.source(dataset).lang(Lang.TRIG).output(archiveFile.getFilePath());
 
-		sendRDFToRelation(session, flowFile, model, SUCCESS, dataSourceFormat);
+		FlowManager.sendDatasetToRelation(session, flowFile, dataset, SUCCESS, dataSourceFormat);
 	}
 
 }

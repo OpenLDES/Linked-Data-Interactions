@@ -39,6 +39,14 @@ CONSTRUCT {
 WHERE { ?s ?p ?o }
 ```
 
+## Named graphs
+
+When a member holds named graphs, the query runs over all of them, so its `WHERE` clause can match them with `GRAPH`.
+With `infer`, the original member is included in the result together with its named graphs.
+
+By default, every named graph in the result of the query becomes a separate member, as described above.
+Set `keep-named-graphs` to `true` to pass the result on as one member that keeps its named graphs instead.
+
 ## SPARQL functions
 
 We support some additional geo functions that can call inside your SPARQL Construct query,
@@ -62,3 +70,4 @@ prefix geoc: <https://opengis.net/def/function/geosparql/custom#>
 |:---------|:---------------------------------------------------------|:---------|:--------|:---------|:-----------------|
 | _query_  | Path to content of SPARQL Query/content of SPARQL query. | Yes      | N/A     | query.rq | Path/String      |
 | _infer_  | Include original model in end result.                    | No       | false   | false    | true or false    |
+| _keep-named-graphs_ | Keep the named graphs of the result in one member, instead of splitting them into separate members. | No | false | true | true or false |

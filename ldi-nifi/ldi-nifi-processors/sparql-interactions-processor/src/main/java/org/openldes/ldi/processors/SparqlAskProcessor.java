@@ -14,6 +14,7 @@ import org.apache.nifi.processor.ProcessContext;
 import org.apache.nifi.processor.ProcessSession;
 import org.apache.nifi.processor.Relationship;
 import org.apache.nifi.processor.exception.ProcessException;
+import org.openldes.ldi.processors.services.FlowManager;
 
 import java.util.Collection;
 import java.util.List;
@@ -25,7 +26,6 @@ import static org.openldes.ldi.processors.config.SparqlAskRelationships.FALSE;
 import static org.openldes.ldi.processors.config.SparqlAskRelationships.TRUE;
 import static org.openldes.ldi.processors.config.SparqlProcessorProperties.SPARQL_ASK_QUERY;
 import static org.openldes.ldi.processors.services.FlowManager.FAILURE;
-import static org.openldes.ldi.processors.services.FlowManager.receiveDataAsModel;
 
 @SuppressWarnings("java:S2160") // nifi handles equals/hashcode of processors
 @Tags({"ldes", "openldes", "SPARQL"})
@@ -63,7 +63,7 @@ public class SparqlAskProcessor extends AbstractProcessor {
 		final FlowFile flowFile = session.get();
 		if (flowFile != null) {
 			final String query = context.getProperty(SPARQL_ASK_QUERY).getValue();
-			try (QueryExecution queryExecution = QueryExecution.create(query, receiveDataAsModel(session, flowFile, getDataSourceFormat(context)))) {
+			try (QueryExecution queryExecution = QueryExecution.create(query, FlowManager.receiveDataAsDataset(session, flowFile, getDataSourceFormat(context)))) {
 				session.transfer(flowFile, queryExecution.execAsk() ? TRUE : FALSE);
 			} catch (Exception e) {
 				getLogger().error("Error executing SPARQL ASK query: {}", e.getMessage());

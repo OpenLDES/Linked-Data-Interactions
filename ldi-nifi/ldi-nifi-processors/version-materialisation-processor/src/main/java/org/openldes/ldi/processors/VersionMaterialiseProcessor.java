@@ -1,10 +1,12 @@
 package org.openldes.ldi.processors;
 
 import org.openldes.ldi.VersionMaterialiser;
-import org.apache.jena.rdf.model.Model;
+import org.apache.jena.query.Dataset;
 import org.apache.jena.rdf.model.Property;
+import org.apache.jena.rdf.model.Resource;
 import org.apache.jena.rdf.model.ResourceFactory;
 import org.apache.jena.riot.RDFLanguages;
+import org.apache.jena.riot.Lang;
 import org.apache.nifi.annotation.documentation.CapabilityDescription;
 import org.apache.nifi.annotation.documentation.Tags;
 import org.apache.nifi.annotation.lifecycle.OnScheduled;
@@ -34,14 +36,21 @@ public class VersionMaterialiseProcessor extends AbstractProcessor {
 
 	@Override
 	public final List<PropertyDescriptor> getSupportedPropertyDescriptors() {
-		return List.of(VERSION_OF_PROPERTY, RESTRICT_TO_MEMBERS);
+		return List.of(VERSION_OF_PROPERTY, RESTRICT_TO_MEMBERS, VERSION_DELETE_PROPERTY, VERSION_DELETE_OBJECT);
 	}
 
 	@OnScheduled
 	public void onScheduled(final ProcessContext context) {
 		Property isVersionOfProperty = ResourceFactory.createProperty(getVersionOfProperty(context));
 
-		versionMaterialiser = new VersionMaterialiser(isVersionOfProperty, restrictToMembers(context));
+		final String versionDeleteObject = getVersionDeleteObject(context);
+		final String versionDeleteProperty = getVersionDeleteProperty(context);
+		final Property deleteProperty = versionDeleteObject == null || versionDeleteProperty == null
+				? null : ResourceFactory.createProperty(versionDeleteProperty);
+		final Resource deleteObject = deleteProperty == null ? null : ResourceFactory.createResource(versionDeleteObject);
+
+		versionMaterialiser = new VersionMaterialiser(isVersionOfProperty, restrictToMembers(context),
+				deleteProperty, deleteObject);
 	}
 
 	@Override
@@ -49,12 +58,10 @@ public class VersionMaterialiseProcessor extends AbstractProcessor {
 		final FlowFile flowFile = session.get();
 		if (flowFile != null) {
 			try {
-				final Model inputModel = receiveDataAsModel(session, flowFile,
-						RDFLanguages.contentTypeToLang(flowFile.getAttribute("mime.type")));
-
-				Model result = versionMaterialiser.transform(inputModel);
-				sendRDFToRelation(session, flowFile, result, SUCCESS,
-						RDFLanguages.contentTypeToLang(flowFile.getAttribute("mime.type")));
+				final Lang format = RDFLanguages.contentTypeToLang(flowFile.getAttribute("mime.type"));
+				final Dataset input = receiveDataAsDataset(session, flowFile, format);
+				final Dataset result = versionMaterialiser.transform(input);
+				sendDatasetToRelation(session, flowFile, result, SUCCESS, format);
 
 			} catch (Exception e) {
 				getLogger().error("Error executing version materialisation: {}", e.getMessage());

@@ -22,6 +22,13 @@ public class DeleteFunction {
 		return createQueryForResources(List.of(subjects));
 	}
 
+	/**
+	 * @return true when existing data must be removed before new data is inserted
+	 */
+	public boolean isEnabled() {
+		return query != null;
+	}
+
 	public static DeleteFunction empty() {
 		return new DeleteFunction(null);
 	}

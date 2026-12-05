@@ -10,12 +10,24 @@ import java.util.Iterator;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import org.apache.jena.query.Dataset;
 
 public class SparqlSelectService {
 
 	public JsonArray executeSelect(Model inputModel, String queryString) {
 		final Query query = QueryFactory.create(queryString);
 		try (QueryExecution queryExecution = QueryExecutionFactory.create(query, inputModel)) {
+			ResultSet resultSet = queryExecution.execSelect();
+			return toJsonArray(resultSet);
+		}
+	}
+
+	/**
+	 * Runs the SELECT query over every graph of the dataset, so the query can match named graphs with GRAPH.
+	 */
+	public JsonArray executeSelectOnDataset(Dataset input, String queryString) {
+		final Query query = QueryFactory.create(queryString);
+		try (QueryExecution queryExecution = QueryExecutionFactory.create(query, input)) {
 			ResultSet resultSet = queryExecution.execSelect();
 			return toJsonArray(resultSet);
 		}

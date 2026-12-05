@@ -12,13 +12,20 @@ public class FileName {
 			.ofPattern("yyyy-MM-dd-HH-mm-ss-SSSSSSSSS");
 
 	private static final String FILE_EXTENSION = ".ttl";
+	public static final String DATASET_FILE_EXTENSION = ".trig";
 
 	private final LocalDateTime timestamp;
 	private final ArchiveDirectory archiveDirectory;
+	private final String fileExtension;
 
 	public FileName(LocalDateTime timestamp, ArchiveDirectory archiveDirectory) {
+		this(timestamp, archiveDirectory, FILE_EXTENSION);
+	}
+
+	public FileName(LocalDateTime timestamp, ArchiveDirectory archiveDirectory, String fileExtension) {
 		this.timestamp = timestamp;
 		this.archiveDirectory = archiveDirectory;
+		this.fileExtension = fileExtension;
 	}
 
 	/**
@@ -40,7 +47,7 @@ public class FileName {
 		String basePath = archiveDirectory.getDirectory();
 		String fileName = basePath + File.separator + timestamp.format(fileNameFormatter);
 
-		String filePathString = fileName + FILE_EXTENSION;
+		String filePathString = fileName + fileExtension;
 		if (!Files.isReadable(Paths.get(filePathString))) {
 			return filePathString;
 		}
@@ -53,6 +60,6 @@ public class FileName {
 	}
 
 	private String filePathFrom(String fileName, int count) {
-		return fileName + "-" + count + FILE_EXTENSION;
+		return fileName + "-" + count + fileExtension;
 	}
 }

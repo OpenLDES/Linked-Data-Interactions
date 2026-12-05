@@ -12,7 +12,6 @@ import org.openldes.ldi.skolemisation.SkolemizerImpl;
 import org.openldes.ldi.valueobjects.DeleteFunction;
 import org.openldes.ldi.valueobjects.InsertFunction;
 import org.openldes.ldi.valueobjects.SparqlQuery;
-import org.apache.jena.rdf.model.Model;
 import org.apache.jena.riot.Lang;
 import org.apache.jena.riot.RDFLanguages;
 import org.apache.nifi.annotation.documentation.CapabilityDescription;
@@ -25,6 +24,8 @@ import org.apache.nifi.processor.ProcessContext;
 import org.apache.nifi.processor.ProcessSession;
 import org.apache.nifi.processor.Relationship;
 import org.apache.nifi.processor.exception.ProcessException;
+import org.openldes.ldi.processors.services.FlowManager;
+import org.apache.jena.query.Dataset;
 
 import java.util.List;
 import java.util.Set;
@@ -89,9 +90,9 @@ public class HttpSparqlOutProcessor extends AbstractProcessor {
 		if(flowFile != null) {
 			try {
 				final Lang mimeType = RDFLanguages.contentTypeToLang(flowFile.getAttribute("mime.type"));
-				final Model inputModel = receiveDataAsModel(session, flowFile, mimeType);
+				final Dataset input = FlowManager.receiveDataAsDataset(session, flowFile, mimeType);
 
-				httpSparqlOut.write(inputModel);
+				httpSparqlOut.writeDataset(input);
 
 				session.transfer(flowFile, SUCCESS);
 			} catch (Exception e) {

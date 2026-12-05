@@ -9,7 +9,9 @@ import org.openldes.ldi.requestexecutor.valueobjects.Response;
 import org.openldes.ldi.skolemisation.Skolemizer;
 import org.openldes.ldi.valueobjects.SparqlQuery;
 import org.apache.http.HttpHeaders;
+import org.apache.jena.query.Dataset;
 import org.apache.jena.rdf.model.Model;
+import org.openldes.ldi.types.DatasetBridge;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,9 +35,22 @@ public class HttpSparqlOut {
 		if (model.isEmpty()) {
 			return;
 		}
+		post(sparqlQuery.getQueryForModel(skolemizer.skolemize(model)));
+	}
 
-		String query = sparqlQuery.getQueryForModel(skolemizer.skolemize(model));
+	/**
+	 * Writes a member that may hold named graphs. A member without named graphs is written exactly as by
+	 * {@link #write(Model)}; every named graph is written to the graph with the same name.
+	 */
+	public void writeDataset(Dataset dataset) {
+		if (!DatasetBridge.hasNamedGraphs(dataset)) {
+			write(dataset.getDefaultModel());
+			return;
+		}
+		post(sparqlQuery.getQueryForDataset(skolemizer.skolemizeDataset(dataset)));
+	}
 
+	private void post(String query) {
 		final PostRequest request = new PostRequest(endpoint, new RequestHeaders(List.of(
 				new RequestHeader(HttpHeaders.CONTENT_TYPE, "application/sparql-update"),
 				new RequestHeader(HttpHeaders.ACCEPT, "application/json"))), query);

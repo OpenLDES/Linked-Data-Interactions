@@ -4,7 +4,13 @@ import org.openldes.ldi.exceptions.SinkFailedException;
 import org.openldes.ldi.services.JenaToRDF4JConverter;
 import org.openldes.ldi.services.ModelSubjectsExtractor;
 import org.openldes.ldi.valueobjects.RepositorySinkConnection;
+import org.apache.jena.graph.Node;
+import org.apache.jena.query.Dataset;
 import org.apache.jena.rdf.model.Model;
+import org.apache.jena.rdf.model.ModelFactory;
+import org.apache.jena.sparql.core.DatasetGraph;
+import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
+import org.openldes.ldi.types.DatasetBridge;
 import org.eclipse.rdf4j.model.Resource;
 import org.eclipse.rdf4j.model.Value;
 import org.eclipse.rdf4j.repository.manager.RemoteRepositoryManager;
@@ -48,6 +54,46 @@ public class RepositorySink {
 				throw new SinkFailedException(e);
 			}
 		}
+	}
+
+	/**
+	 * Writes members that may hold named graphs. The default graph of each member is written exactly as by
+	 * {@link #process(List)}. Every named graph replaces the contents of the graph with the same name in the
+	 * repository.
+	 */
+	public void processDatasets(List<Dataset> datasets) {
+		if (datasets.stream().noneMatch(DatasetBridge::hasNamedGraphs)) {
+			process(datasets.stream().map(Dataset::getDefaultModel).toList());
+			return;
+		}
+		synchronized (repositorySinkConnection) {
+			try {
+				datasets.forEach(this::addDataset);
+				repositorySinkConnection.commit();
+			} catch (Exception e) {
+				repositorySinkConnection.rollback();
+				throw new SinkFailedException(e);
+			}
+		}
+	}
+
+	private void addDataset(Dataset dataset) {
+		final Model defaultModel = dataset.getDefaultModel();
+		if (!defaultModel.isEmpty()) {
+			final org.eclipse.rdf4j.model.Model updateModel = JenaToRDF4JConverter.convert(defaultModel);
+			deleteEntity(updateModel);
+			repositorySinkConnection.add(updateModel);
+		}
+		final DatasetGraph datasetGraph = dataset.asDatasetGraph();
+		datasetGraph.listGraphNodes().forEachRemaining(graphName -> repositorySinkConnection.replaceGraph(
+				toResource(graphName),
+				JenaToRDF4JConverter.convert(ModelFactory.createModelForGraph(datasetGraph.getGraph(graphName)))));
+	}
+
+	private static Resource toResource(Node graphName) {
+		return graphName.isURI()
+				? SimpleValueFactory.getInstance().createIRI(graphName.getURI())
+				: SimpleValueFactory.getInstance().createBNode(graphName.getBlankNodeLabel());
 	}
 
 	public void closeConnection() {

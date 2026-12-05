@@ -2,7 +2,9 @@ package org.openldes.ldi.rdf.formatter;
 
 import org.openldes.ldi.exceptions.JsonLDFrameException;
 import com.apicatalog.jsonld.JsonLdError;
+import org.apache.jena.query.Dataset;
 import org.apache.jena.rdf.model.Model;
+import org.openldes.ldi.types.DatasetBridge;
 import org.apache.jena.riot.Lang;
 
 import java.io.OutputStream;
@@ -30,6 +32,28 @@ public interface LdiRdfWriter {
 	 * @param outputStream whereto the RDF model needs to be written
 	 */
 	void writeToOutputStream(Model model, OutputStream outputStream);
+
+	/**
+	 * Writes linked data that may hold named graphs. Writers that cannot write named graphs, by default, write the
+	 * default graph only and log a warning.
+	 *
+	 * @param dataset RDF dataset that needs to be written
+	 * @return string representation of the provided dataset
+	 */
+	default String writeDataset(Dataset dataset) {
+		return write(DatasetBridge.toModel(dataset, this));
+	}
+
+	/**
+	 * Writes linked data that may hold named graphs. Writers that cannot write named graphs, by default, write the
+	 * default graph only and log a warning.
+	 *
+	 * @param dataset      RDF dataset that needs to be written
+	 * @param outputStream whereto the RDF dataset needs to be written
+	 */
+	default void writeDatasetToOutputStream(Dataset dataset, OutputStream outputStream) {
+		writeToOutputStream(DatasetBridge.toModel(dataset, this), outputStream);
+	}
 
 	static LdiRdfWriter getRdfWriter(LdiRdfWriterProperties properties) {
 		if (Lang.JSONLD.equals(properties.getLang())) {
