@@ -71,7 +71,7 @@ class PipelineServiceTest {
 			pipelineService.addPipeline(pipelineConfig);
 
 			verify(pipelineCreatorService).initialisePipeline(pipelineConfig);
-			verify(pipelineRepository).activateNewPipeline(pipelineConfig);
+			verify(pipelineRepository).activateNewPipeline(pipelineConfig, null);
 		}
 
 		@Test
@@ -106,7 +106,7 @@ class PipelineServiceTest {
 			pipelineService.addPipeline(pipelineConfig, persistedFile);
 
 			verify(pipelineCreatorService).initialisePipeline(pipelineConfig);
-			verify(pipelineRepository).activateExistingPipeline(pipelineConfig, persistedFile);
+			verify(pipelineRepository).activateExistingPipeline(pipelineConfig, persistedFile, null);
 		}
 
 		@Test

@@ -14,13 +14,18 @@ public class PipelineExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(value = {PipelineAlreadyExistsException.class, InvalidPipelineNameException.class,
 			InvalidComponentException.class, LdiAdapterMissingException.class, ConfigPropertyMissingException.class,
-			PipelineInitialisationException.class})
+			PipelineInitialisationException.class, PipelineParameterException.class, InvalidPipelineTemplateException.class})
 	public ResponseEntity<Object> handleConflict(RuntimeException ex, WebRequest request) {
 		return handleExceptionInternal(ex, ex.getMessage(), new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
 	}
 
-	@ExceptionHandler(value = {PipelineDoesNotExistException.class})
+	@ExceptionHandler(value = {PipelineDoesNotExistException.class, PipelineTemplateDoesNotExistException.class})
 	public ResponseEntity<Object> handleNotFound(RuntimeException ex, WebRequest request) {
 		return handleExceptionInternal(ex, ex.getMessage(), new HttpHeaders(), HttpStatus.NOT_FOUND, request);
+	}
+
+	@ExceptionHandler(value = {PipelineTemplateAlreadyExistsException.class, PipelineTemplateInUseException.class})
+	public ResponseEntity<Object> handleTemplateConflict(RuntimeException ex, WebRequest request) {
+		return handleExceptionInternal(ex, ex.getMessage(), new HttpHeaders(), HttpStatus.CONFLICT, request);
 	}
 }
