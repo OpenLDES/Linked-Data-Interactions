@@ -1,0 +1,46 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@protected": true,
+    "CloudEvent": "https://w3id.org/cloudevents#CloudEvent",
+    "DateTime": "http://www.w3.org/2001/XMLSchema#dateTime",
+    "String": "http://www.w3.org/2001/XMLSchema#string",
+    "URI": "http://www.w3.org/2001/XMLSchema#anyURI",
+    "data": {
+      "@id": "https://w3id.org/cloudevents#data",
+      "@type": "@json"
+    },
+    "datacontenttype": {
+      "@id": "https://w3id.org/cloudevents#datacontenttype",
+      "@type": "http://www.w3.org/2001/XMLSchema#string"
+    },
+    "dataschema": {
+      "@id": "https://w3id.org/cloudevents#dataschema",
+      "@type": "http://www.w3.org/2001/XMLSchema#anyURI"
+    },
+    "id": {
+      "@id": "https://w3id.org/cloudevents#id",
+      "@type": "http://www.w3.org/2001/XMLSchema#string"
+    },
+    "source": {
+      "@id": "https://w3id.org/cloudevents#source",
+      "@type": "http://www.w3.org/2001/XMLSchema#anyURI"
+    },
+    "specversion": {
+      "@id": "https://w3id.org/cloudevents#specversion",
+      "@type": "http://www.w3.org/2001/XMLSchema#string"
+    },
+    "subject": {
+      "@id": "https://w3id.org/cloudevents#subject",
+      "@type": "http://www.w3.org/2001/XMLSchema#string"
+    },
+    "time": {
+      "@id": "https://w3id.org/cloudevents#time",
+      "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+    },
+    "type": {
+      "@id": "https://w3id.org/cloudevents#type",
+      "@type": "http://www.w3.org/2001/XMLSchema#string"
+    }
+  }
+}
