@@ -2,9 +2,7 @@ package org.openldes.ldio;
 
 import org.openldes.ldi.services.ComponentExecutor;
 import org.openldes.ldi.types.LdiAdapter;
-import org.openldes.ldio.auth.KafkaAuthStrategy;
-import org.openldes.ldio.auth.SaslSslPlainConfigProvider;
-import org.openldes.ldio.exceptions.SecurityProtocolNotSupportedException;
+import org.openldes.ldio.auth.KafkaSecurityConfigFactory;
 import org.openldes.ldio.listener.LdioKafkaInListener;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import org.openldes.ldio.pipeline.creation.LdioInput;
@@ -73,7 +71,8 @@ public class LdioKafkaIn extends LdioInput {
 	}
     private Map<String, Object> getConsumerConfig(ComponentProperties config) {
         final Map<String, Object> props = new HashMap<>();
-        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, config.getProperty(BOOTSTRAP_SERVERS));
+        final String bootstrapServers = config.getProperty(BOOTSTRAP_SERVERS);
+        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
         props.put(ConsumerConfig.GROUP_ID_CONFIG,
                 config.getOptionalProperty(GROUP_ID).orElse(defineUniqueGroupName(config)));
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG,
@@ -81,15 +80,7 @@ public class LdioKafkaIn extends LdioInput {
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
 
-        var authStrategy = KafkaAuthStrategy.from(config.getOptionalProperty(SECURITY_PROTOCOL)
-                        .orElse(KafkaAuthStrategy.NO_AUTH.name()))
-                .orElseThrow(() -> new SecurityProtocolNotSupportedException(SECURITY_PROTOCOL));
-
-        if (KafkaAuthStrategy.SASL_SSL_PLAIN.equals(authStrategy)) {
-            final String user = config.getProperty(SASL_JAAS_USER);
-            final String password = config.getProperty(SASL_JAAS_PASSWORD);
-            props.putAll(new SaslSslPlainConfigProvider().createSaslSslPlainConfig(user, password));
-        }
+        props.putAll(KafkaSecurityConfigFactory.create(config, bootstrapServers));
 
         return props;
     }
