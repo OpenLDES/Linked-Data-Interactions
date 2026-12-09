@@ -80,16 +80,23 @@ public class CloudEventsPayloadParser implements LdiOneToOneTransformer {
 		final String schema = schemaStatement.getLiteral().getLexicalForm();
 		final JsonValue context = contextsByDataschema.get(schema);
 		if (context == null) {
-			if (reportedSchemas.size() < MAX_REPORTED_SCHEMAS && reportedSchemas.add(schema)) {
-				if (LOGGER.isDebugEnabled()) {
-					LOGGER.debug("No payload context for dataschema {}: payload left as rdf:JSON", truncate(schema));
-				}
-			}
+			reportUnmappedSchema(schema);
 			return event;
 		}
+		addPayload(event, subject, schema, context, dataStatement.getLiteral().getLexicalForm());
+		return event;
+	}
+
+	private void reportUnmappedSchema(String schema) {
+		if (reportedSchemas.size() < MAX_REPORTED_SCHEMAS && reportedSchemas.add(schema) && LOGGER.isDebugEnabled()) {
+			LOGGER.debug("No payload context for dataschema {}: payload left as rdf:JSON", truncate(schema));
+		}
+	}
+
+	private void addPayload(Model event, Resource subject, String schema, JsonValue context, String json) {
 		try {
 			final JsonValue data;
-			try (JsonReader reader = Json.createReader(new StringReader(dataStatement.getLiteral().getLexicalForm()))) {
+			try (JsonReader reader = Json.createReader(new StringReader(json))) {
 				data = reader.readValue();
 			}
 			if (!(data instanceof JsonObject object) || containsKeyword(object)) {
@@ -97,7 +104,7 @@ public class CloudEventsPayloadParser implements LdiOneToOneTransformer {
 					LOGGER.warn("Payload of event {} (dataschema {}) contains JSON-LD keywords or is not an object: left unchanged",
 							eventId(subject), truncate(schema));
 				}
-				return event;
+				return;
 			}
 			final JsonObject withContext = Json.createObjectBuilder(object).add(LD_CONTEXT, context).build();
 			final Model payload = ModelFactory.createDefaultModel();
@@ -109,7 +116,6 @@ public class CloudEventsPayloadParser implements LdiOneToOneTransformer {
 						eventId(subject), truncate(schema), e.getClass().getSimpleName());
 			}
 		}
-		return event;
 	}
 
 	private static String truncate(String value) {
