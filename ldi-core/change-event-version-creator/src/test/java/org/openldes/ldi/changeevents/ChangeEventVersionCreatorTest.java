@@ -43,6 +43,8 @@ class ChangeEventVersionCreatorTest {
 	static final Resource TOMBSTONE = ResourceFactory.createResource(AS + "Tombstone");
 	static final Resource CONCEPT_A = ResourceFactory.createResource("https://example.org/concept/a");
 	static final Resource CONCEPT_B = ResourceFactory.createResource("https://example.org/concept/b");
+	static final String POS_START = "<gml:pos>";
+	static final String POS_END = "</gml:pos>";
 
 	InMemoryObjectStateRepository repository;
 	ChangeEventVersionCreator creator;
@@ -358,7 +360,8 @@ class ChangeEventVersionCreatorTest {
 			assertThat(v.contains(shape.asResource(), RDF.type, point)).isTrue();
 			Literal gml = v.getProperty(shape.asResource(), asGml).getLiteral();
 			assertThat(gml.getDatatypeURI()).isEqualTo("http://www.opengis.net/ont/geosparql#gmlLiteral");
-			positions.add(gml.getLexicalForm().replaceAll(".*<gml:pos>(.*)</gml:pos>.*", "$1"));
+			String lexical = gml.getLexicalForm();
+			positions.add(lexical.substring(lexical.indexOf(POS_START) + POS_START.length(), lexical.indexOf(POS_END)));
 		}
 		assertThat(positions).containsExactlyInAnyOrder("100.0 200.0", "300.0 400.0");
 		assertLdesReady(v);
@@ -373,8 +376,7 @@ class ChangeEventVersionCreatorTest {
 		Model v2 = second.getFirst();
 		Set<RDFNode> shapes1 = values(v1, OBJECT + "/" + V1, SHAPE);
 		Set<RDFNode> shapes2 = values(v2, OBJECT + "/" + V2, SHAPE);
-		assertThat(shapes2).hasSize(2);
-		assertThat(shapes2).doesNotContainAnyElementsOf(shapes1);
+		assertThat(shapes2).hasSize(2).doesNotContainAnyElementsOf(shapes1);
 		assertThat(v2.size()).isEqualTo(v1.size());
 		assertLdesReady(v2);
 	}

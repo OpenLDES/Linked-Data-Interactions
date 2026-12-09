@@ -1,6 +1,7 @@
 package org.openldes.ldi.cloudevents;
 
 import java.net.URI;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -24,23 +25,36 @@ public final class LinkHeaderContext {
 			return Optional.empty();
 		}
 		for (String header : linkHeaderValues) {
-			if (header == null) {
-				continue;
-			}
-			Matcher link = LINK.matcher(header);
-			while (link.find()) {
-				Matcher rel = REL.matcher(link.group(2));
-				if (rel.find()) {
-					String value = rel.group(1) != null ? rel.group(1) : rel.group(2);
-					for (String r : value.trim().split("\\s+")) {
-						if (r.equalsIgnoreCase(CONTEXT_REL)) {
-							return resolve(requestUrl, link.group(1).trim());
-						}
-					}
-				}
+			Optional<String> target = contextTarget(header);
+			if (target.isPresent()) {
+				return resolve(requestUrl, target.get());
 			}
 		}
 		return Optional.empty();
+	}
+
+	/** The target of the first link in the header with the JSON-LD context relation. */
+	private static Optional<String> contextTarget(String header) {
+		if (header == null) {
+			return Optional.empty();
+		}
+		Matcher link = LINK.matcher(header);
+		while (link.find()) {
+			if (hasContextRel(link.group(2))) {
+				return Optional.of(link.group(1).trim());
+			}
+		}
+		return Optional.empty();
+	}
+
+	/** Whether the rel parameter of a link (quoted or not, possibly with several relation types) has the context one. */
+	private static boolean hasContextRel(String linkParameters) {
+		Matcher rel = REL.matcher(linkParameters);
+		if (!rel.find()) {
+			return false;
+		}
+		String value = rel.group(rel.group(1) != null ? 1 : 2);
+		return Arrays.stream(value.trim().split("\\s+")).anyMatch(CONTEXT_REL::equalsIgnoreCase);
 	}
 
 	private static Optional<String> resolve(String requestUrl, String target) {

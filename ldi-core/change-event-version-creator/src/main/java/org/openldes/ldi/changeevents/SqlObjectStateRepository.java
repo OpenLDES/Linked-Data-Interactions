@@ -44,8 +44,10 @@ public class SqlObjectStateRepository implements ObjectStateRepository {
 		var transaction = entityManager.getTransaction();
 		transaction.begin();
 		try {
-			entityManager.merge(entity);
+			var merged = entityManager.merge(entity);
 			transaction.commit();
+			// the managed copy is not kept: see get
+			entityManager.detach(merged);
 		} catch (RuntimeException e) {
 			if (transaction.isActive()) {
 				transaction.rollback();

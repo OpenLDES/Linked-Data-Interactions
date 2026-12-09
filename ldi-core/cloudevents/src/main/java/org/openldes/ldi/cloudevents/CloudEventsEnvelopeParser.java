@@ -28,12 +28,10 @@ public class CloudEventsEnvelopeParser {
 	public CloudEventsEnvelopeParser(List<Object> contexts, Context jenaContext) {
 		final JsonArrayBuilder builder = Json.createArrayBuilder();
 		for (Object context : contexts) {
-			if (context instanceof String iri) {
-				builder.add(iri);
-			} else if (context instanceof JsonObject object) {
-				builder.add(object.containsKey(LD_CONTEXT) ? object.get(LD_CONTEXT) : object);
-			} else {
-				throw new IllegalArgumentException("Context must be an IRI or a JSON object: " + context);
+			switch (context) {
+				case String iri -> builder.add(iri);
+				case JsonObject object -> builder.add(object.containsKey(LD_CONTEXT) ? object.get(LD_CONTEXT) : object);
+				case null, default -> throw new IllegalArgumentException("Context must be an IRI or a JSON object: " + context);
 			}
 		}
 		this.contextArray = builder.build();

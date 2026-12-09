@@ -154,8 +154,10 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 	private Prepared apply(Model event, Resource envelope, Resource root, String id, Kind kind, boolean correction) {
 		String objectIri = objectIri(root);
 		if (objectIri == null) {
-			LOGGER.warn("Event {} has no valid object IRI (namespace {}, id {}): skipped", id,
-					lexical(root, objectNamespace), lexical(root, objectId));
+			if (LOGGER.isWarnEnabled()) {
+				LOGGER.warn("Event {} has no valid object IRI (namespace {}, id {}): skipped", id,
+						lexical(root, objectNamespace), lexical(root, objectId));
+			}
 			return Prepared.NONE;
 		}
 		String time = lexical(envelope, eventTime);
@@ -163,23 +165,11 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 			LOGGER.warn("Event {} on {} has no id or no valid time ({}): skipped", id, objectIri, time);
 			return Prepared.NONE;
 		}
-		String category = null;
-		String revisionOf = null;
-		if (correction) {
-			category = category(root);
-			if (category == null) {
-				LOGGER.warn("Correction on {} (event {}) has a missing or unknown category {}: skipped", objectIri, id,
-						lexical(root, correctionCategory));
-				return Prepared.NONE;
-			}
-			if (INHOUD_CORRECTIE.equals(category)) {
-				revisionOf = correctedVersionId(root);
-				if (revisionOf == null) {
-					LOGGER.warn("Content correction on {} (event {}) does not name the corrected version: skipped",
-							objectIri, id);
-					return Prepared.NONE;
-				}
-			}
+		Optional<CorrectionDetails> details = correction
+				? correctionDetails(root, objectIri, id)
+				: Optional.of(CorrectionDetails.NONE);
+		if (details.isEmpty()) {
+			return Prepared.NONE;
 		}
 		String payloadVersion = lexical(root, versionId);
 		// a correction without a version id takes the event time
@@ -188,14 +178,74 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 			LOGGER.warn("Event {} on {} has no version id: skipped", id, objectIri);
 			return Prepared.NONE;
 		}
-
-		if (objectIri.length() > MAX_OBJECT_IRI_LENGTH || id.length() > MAX_ID_LENGTH
-				|| version.length() > MAX_ID_LENGTH) {
-			LOGGER.warn("Event {} on {} has an object IRI longer than {}, or an event id or version id longer than {}: "
-					+ "skipped", abbreviate(id), abbreviate(objectIri), MAX_OBJECT_IRI_LENGTH, MAX_ID_LENGTH);
+		if (isTooLong(objectIri, id, version)) {
 			return Prepared.NONE;
 		}
+		return applyToState(event, root, new EventRef(objectIri, id, time), kind, details.get(), version);
+	}
 
+	/**
+	 * The category and the corrected version id of a correction.
+	 *
+	 * @param category   the category name, null when the event is not a correction
+	 * @param revisionOf the corrected version id of a content correction, null otherwise
+	 */
+	private record CorrectionDetails(String category, String revisionOf) {
+		static final CorrectionDetails NONE = new CorrectionDetails(null, null);
+	}
+
+	/** The object an event applies to, the event id and the event time. */
+	private record EventRef(String objectIri, String eventId, String time) {
+	}
+
+	/**
+	 * A version to emit.
+	 *
+	 * @param iri         the version IRI
+	 * @param revisionIri the IRI of the corrected version, null when the event is not a content correction
+	 */
+	private record NewVersion(EventRef event, String iri, String versionId, String revisionIri, boolean tombstone) {
+	}
+
+	/** @return the category and corrected version of the correction, or empty (logged) when it is skipped */
+	private Optional<CorrectionDetails> correctionDetails(Resource root, String objectIri, String id) {
+		String category = category(root);
+		if (category == null) {
+			if (LOGGER.isWarnEnabled()) {
+				LOGGER.warn("Correction on {} (event {}) has a missing or unknown category {}: skipped", objectIri, id,
+						lexical(root, correctionCategory));
+			}
+			return Optional.empty();
+		}
+		if (!INHOUD_CORRECTIE.equals(category)) {
+			return Optional.of(new CorrectionDetails(category, null));
+		}
+		String revisionOf = correctedVersionId(root);
+		if (revisionOf == null) {
+			LOGGER.warn("Content correction on {} (event {}) does not name the corrected version: skipped",
+					objectIri, id);
+			return Optional.empty();
+		}
+		return Optional.of(new CorrectionDetails(category, revisionOf));
+	}
+
+	/** Whether an id does not fit in the state (logged). */
+	private static boolean isTooLong(String objectIri, String id, String version) {
+		if (objectIri.length() > MAX_OBJECT_IRI_LENGTH || id.length() > MAX_ID_LENGTH
+				|| version.length() > MAX_ID_LENGTH) {
+			if (LOGGER.isWarnEnabled()) {
+				LOGGER.warn("Event {} on {} has an object IRI longer than {}, or an event id or version id longer than {}: "
+						+ "skipped", abbreviate(id), abbreviate(objectIri), MAX_OBJECT_IRI_LENGTH, MAX_ID_LENGTH);
+			}
+			return true;
+		}
+		return false;
+	}
+
+	private Prepared applyToState(Model event, Resource root, EventRef ref, Kind kind, CorrectionDetails details,
+	                              String version) {
+		String objectIri = ref.objectIri();
+		String id = ref.eventId();
 		Optional<ObjectState> previous = repository.get(objectIri);
 		if (previous.isPresent() && !isNewer(id, previous.get().lastEventId())) {
 			LOGGER.debug("Event {} on {} is not newer than the last applied event {}: skipped", id, objectIri,
@@ -203,8 +253,7 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 			return Prepared.NONE;
 		}
 		if (kind != Kind.CREATE && (previous.isEmpty() || previous.get().deleted())) {
-			LOGGER.warn("{} on {} object {} (event {}): skipped", kind.name().toLowerCase(),
-					previous.isEmpty() ? "unknown" : "deleted", objectIri, id);
+			logMissingObject(kind, previous.isEmpty(), ref);
 			return Prepared.NONE;
 		}
 
@@ -214,40 +263,69 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 			return Prepared.NONE;
 		}
 
-		Model state = ModelFactory.createDefaultModel();
-		if (kind == Kind.CREATE) {
-			applyAttributes(event, root, state, null, objectIri, id);
-		} else if (kind == Kind.UPDATE) {
-			state.add(previous.get().attributes());
-			Property expected = INHOUD_CORRECTIE.equals(category) ? wrongValue : oldValue;
-			applyAttributes(event, root, state, expected, objectIri, id);
-		}
-
-		String segment = version;
-		if (version.equals(revisionOf)) {
-			LOGGER.info("Version id {} of {} (event {}) is the corrected version id: the version IRI uses the event time {}",
-					version, objectIri, id, time);
-			segment = time;
-		} else if (previous.map(p -> version.equals(p.versionId())).orElse(false)) {
-			// safety net: a feed's version id is normally unique per object; only the last version is compared
-			LOGGER.warn("Version id {} of {} (event {}) is the id of its last version: the version IRI uses the event time {}",
-					version, objectIri, id, time);
-			segment = time;
-		}
-		String versionIri = objectIri + "/" + segment;
+		ObjectState last = previous.orElse(null);
+		Model state = newState(event, root, kind, last, details.category(), ref);
+		String versionIri = objectIri + "/" + versionSegment(version, details.revisionOf(), last, ref);
 		if (!isAbsoluteIri(versionIri)) {
 			LOGGER.warn("Event {} on {} gives an invalid version IRI {}: skipped", id, objectIri, versionIri);
 			return Prepared.NONE;
 		}
+		String revisionOf = details.revisionOf();
 		String revisionIri = revisionOf == null ? null : objectIri + "/" + revisionOf;
 		if (revisionIri != null && !isAbsoluteIri(revisionIri)) {
 			LOGGER.warn("Correction {} on {} names an invalid corrected version {}: skipped", id, objectIri, revisionOf);
 			return Prepared.NONE;
 		}
 
-		Model output = version(versionIri, objectIri, root, id, time, version, revisionIri, kind == Kind.DELETE, state);
+		Model output = version(new NewVersion(ref, versionIri, version, revisionIri, kind == Kind.DELETE), root, state);
 		return new Prepared(List.of(output),
 				Optional.of(new ObjectState(objectIri, id, version, kind == Kind.DELETE, state)));
+	}
+
+	private static void logMissingObject(Kind kind, boolean unknown, EventRef ref) {
+		if (LOGGER.isWarnEnabled()) {
+			LOGGER.warn("{} on {} object {} (event {}): skipped", kind.name().toLowerCase(),
+					unknown ? "unknown" : "deleted", ref.objectIri(), ref.eventId());
+		}
+	}
+
+	/**
+	 * The attributes of the object after the event: none for a delete, the new ones for a create, the previous ones
+	 * changed for an update.
+	 *
+	 * @param previous the last state of the object, null when it is unknown (only for a create)
+	 */
+	private Model newState(Model event, Resource root, Kind kind, ObjectState previous, String category,
+	                       EventRef ref) {
+		Model state = ModelFactory.createDefaultModel();
+		if (kind == Kind.CREATE) {
+			applyAttributes(event, root, state, null, ref.objectIri(), ref.eventId());
+		} else if (kind == Kind.UPDATE) {
+			state.add(previous.attributes());
+			Property expected = INHOUD_CORRECTIE.equals(category) ? wrongValue : oldValue;
+			applyAttributes(event, root, state, expected, ref.objectIri(), ref.eventId());
+		}
+		return state;
+	}
+
+	/**
+	 * The last segment of the version IRI: the version id, or the event time when that id is already taken.
+	 *
+	 * @param previous the last state of the object, null when it is unknown
+	 */
+	private static String versionSegment(String version, String revisionOf, ObjectState previous, EventRef ref) {
+		if (version.equals(revisionOf)) {
+			LOGGER.info("Version id {} of {} (event {}) is the corrected version id: the version IRI uses the event time {}",
+					version, ref.objectIri(), ref.eventId(), ref.time());
+			return ref.time();
+		}
+		if (previous != null && version.equals(previous.versionId())) {
+			// safety net: a feed's version id is normally unique per object; only the last version is compared
+			LOGGER.warn("Version id {} of {} (event {}) is the id of its last version: the version IRI uses the event time {}",
+					version, ref.objectIri(), ref.eventId(), ref.time());
+			return ref.time();
+		}
+		return version;
 	}
 
 	/**
@@ -261,19 +339,19 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 		return value.length() <= LOGGED_LENGTH ? value : value.substring(0, LOGGED_LENGTH) + "...";
 	}
 
-	private Model version(String versionIri, String objectIri, Resource root, String id, String time, String version,
-	                      String revisionIri, boolean tombstone, Model state) {
+	private Model version(NewVersion version, Resource root, Model state) {
+		String time = version.event().time();
 		Model output = ModelFactory.createDefaultModel();
-		Resource subject = output.createResource(versionIri);
-		subject.addProperty(DCTerms.isVersionOf, output.createResource(objectIri));
+		Resource subject = output.createResource(version.iri());
+		subject.addProperty(DCTerms.isVersionOf, output.createResource(version.event().objectIri()));
 		subject.addLiteral(GENERATED_AT_TIME, output.createTypedLiteral(time, XSDDatatype.XSDdateTime));
-		subject.addProperty(versionId, version);
+		subject.addProperty(versionId, version.versionId());
 		subject.addProperty(objectId, lexical(root, objectId));
-		subject.addProperty(eventId, id);
-		if (revisionIri != null) {
-			subject.addProperty(WAS_REVISION_OF, output.createResource(revisionIri));
+		subject.addProperty(eventId, version.event().eventId());
+		if (version.revisionIri() != null) {
+			subject.addProperty(WAS_REVISION_OF, output.createResource(version.revisionIri()));
 		}
-		if (tombstone) {
+		if (version.tombstone()) {
 			subject.addProperty(RDF.type, TOMBSTONE);
 			subject.addLiteral(AS_DELETED, output.createTypedLiteral(time, XSDDatatype.XSDdateTime));
 			return output;
@@ -290,20 +368,7 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 	 */
 	private void applyAttributes(Model event, Resource root, Model state, Property expected, String objectIri,
 	                             String id) {
-		Map<Property, List<Resource>> byClass = new LinkedHashMap<>();
-		for (RDFNode node : event.listObjectsOfProperty(root, attributes).toList()) {
-			List<Resource> classes = node.isResource()
-					? event.listObjectsOfProperty(node.asResource(), RDF.type).filterKeep(RDFNode::isURIResource)
-					.mapWith(RDFNode::asResource).toList()
-					: List.of();
-			if (classes.size() != 1) {
-				LOGGER.warn("Attribute of {} (event {}) without exactly one class: not applied", objectIri, id);
-				continue;
-			}
-			byClass.computeIfAbsent(event.createProperty(classes.getFirst().getURI()), k -> new ArrayList<>())
-					.add(node.asResource());
-		}
-		byClass.forEach((attributeClass, nodes) -> {
+		attributesByClass(event, root, objectIri, id).forEach((attributeClass, nodes) -> {
 			if (nodes.size() > 1) {
 				LOGGER.warn("Attribute {} of {} (event {}) occurs {} times: not applied", attributeClass, objectIri, id,
 						nodes.size());
@@ -326,6 +391,24 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 				state.add(ObjectState.PLACEHOLDER, attributeClass, copy(event, value, state));
 			}
 		});
+	}
+
+	/** The attributes of the event per class; an attribute without exactly one class is left out (logged). */
+	private Map<Property, List<Resource>> attributesByClass(Model event, Resource root, String objectIri, String id) {
+		Map<Property, List<Resource>> byClass = new LinkedHashMap<>();
+		for (RDFNode node : event.listObjectsOfProperty(root, attributes).toList()) {
+			List<Resource> classes = node.isResource()
+					? event.listObjectsOfProperty(node.asResource(), RDF.type).filterKeep(RDFNode::isURIResource)
+					.mapWith(RDFNode::asResource).toList()
+					: List.of();
+			if (classes.size() == 1) {
+				byClass.computeIfAbsent(event.createProperty(classes.getFirst().getURI()), k -> new ArrayList<>())
+						.add(node.asResource());
+			} else {
+				LOGGER.warn("Attribute of {} (event {}) without exactly one class: not applied", objectIri, id);
+			}
+		}
+		return byClass;
 	}
 
 	/**

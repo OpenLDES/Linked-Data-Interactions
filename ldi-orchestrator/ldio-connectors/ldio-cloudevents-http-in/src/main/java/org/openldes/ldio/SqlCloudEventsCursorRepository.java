@@ -28,8 +28,11 @@ public class SqlCloudEventsCursorRepository implements CloudEventsCursorReposito
 		final var transaction = entityManager.getTransaction();
 		transaction.begin();
 		try {
-			entityManager.merge(new CloudEventsCursorEntity(pipeline, cursor.page(), cursor.eventsDone(), cursor.etag()));
+			var merged = entityManager.merge(new CloudEventsCursorEntity(pipeline, cursor.page(), cursor.eventsDone(),
+					cursor.etag()));
 			transaction.commit();
+			// the managed copy is not kept: see get
+			entityManager.detach(merged);
 		} catch (RuntimeException e) {
 			if (transaction.isActive()) {
 				transaction.rollback();

@@ -13,7 +13,6 @@ import org.slf4j.LoggerFactory;
 
 import java.io.StringReader;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -29,6 +28,8 @@ public class CloudEventsPayloadParser implements LdiOneToOneTransformer {
 	private static final int MAX_REPORTED_SCHEMAS = 100;
 	private static final int MAX_LOGGED_LENGTH = 200;
 	private static final String LD_CONTEXT = "@context";
+	private static final String LD_TYPE = "@type";
+	private static final String LD_VALUE = "@value";
 	private static final Property DATA = ResourceFactory.createProperty(CloudEventsVocabulary.DATA);
 	private static final Property DATASCHEMA = ResourceFactory.createProperty(CloudEventsVocabulary.DATASCHEMA);
 
@@ -80,7 +81,9 @@ public class CloudEventsPayloadParser implements LdiOneToOneTransformer {
 		final JsonValue context = contextsByDataschema.get(schema);
 		if (context == null) {
 			if (reportedSchemas.size() < MAX_REPORTED_SCHEMAS && reportedSchemas.add(schema)) {
-				LOGGER.debug("No payload context for dataschema {}: payload left as rdf:JSON", truncate(schema));
+				if (LOGGER.isDebugEnabled()) {
+					LOGGER.debug("No payload context for dataschema {}: payload left as rdf:JSON", truncate(schema));
+				}
 			}
 			return event;
 		}
@@ -90,7 +93,7 @@ public class CloudEventsPayloadParser implements LdiOneToOneTransformer {
 				data = reader.readValue();
 			}
 			if (!(data instanceof JsonObject object) || containsKeyword(object)) {
-				if (data instanceof JsonObject || data instanceof JsonArray) {
+				if ((data instanceof JsonObject || data instanceof JsonArray) && LOGGER.isWarnEnabled()) {
 					LOGGER.warn("Payload of event {} (dataschema {}) contains JSON-LD keywords or is not an object: left unchanged",
 							eventId(subject), truncate(schema));
 				}
@@ -101,8 +104,10 @@ public class CloudEventsPayloadParser implements LdiOneToOneTransformer {
 			RDFParser.fromString(withContext.toString(), Lang.JSONLD).context(jenaContext).parse(payload);
 			event.add(payload);
 		} catch (RiotException | JsonException e) {
-			LOGGER.warn("Payload of event {} (dataschema {}) could not be parsed ({}): left unchanged",
-					eventId(subject), truncate(schema), e.getClass().getSimpleName());
+			if (LOGGER.isWarnEnabled()) {
+				LOGGER.warn("Payload of event {} (dataschema {}) could not be parsed ({}): left unchanged",
+						eventId(subject), truncate(schema), e.getClass().getSimpleName());
+			}
 		}
 		return event;
 	}
@@ -132,8 +137,8 @@ public class CloudEventsPayloadParser implements LdiOneToOneTransformer {
 		return null;
 	}
 
-	private static final Set<String> ALLOWED_KEYWORDS = Set.of("@type", "@value", "@language", "@direction");
-	private static final Set<String> VALUE_OBJECT_KEYS = Set.of("@value", "@language", "@type", "@direction");
+	private static final Set<String> ALLOWED_KEYWORDS = Set.of(LD_TYPE, LD_VALUE, "@language", "@direction");
+	private static final Set<String> VALUE_OBJECT_KEYS = Set.of(LD_VALUE, "@language", LD_TYPE, "@direction");
 
 	/**
 	 * Any JSON-LD keyword at any depth other than @type, @value, @language and @direction: the feed must not steer
@@ -142,11 +147,11 @@ public class CloudEventsPayloadParser implements LdiOneToOneTransformer {
 	 */
 	private static boolean containsKeyword(JsonValue value) {
 		if (value instanceof JsonObject object) {
-			if (object.containsKey("@value")
-					&& (!VALUE_OBJECT_KEYS.containsAll(object.keySet()) || object.get("@value") instanceof JsonStructure)) {
+			if (object.containsKey(LD_VALUE)
+					&& (!VALUE_OBJECT_KEYS.containsAll(object.keySet()) || object.get(LD_VALUE) instanceof JsonStructure)) {
 				return true;
 			}
-			if (object.containsKey("@type") && !isStringOrStrings(object.get("@type"))) {
+			if (object.containsKey(LD_TYPE) && !isStringOrStrings(object.get(LD_TYPE))) {
 				return true;
 			}
 			return object.entrySet().stream()

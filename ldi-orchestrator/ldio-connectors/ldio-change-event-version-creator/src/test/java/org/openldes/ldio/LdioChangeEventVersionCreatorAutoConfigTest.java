@@ -145,7 +145,8 @@ class LdioChangeEventVersionCreatorAutoConfigTest {
 			}
 		}));
 
-		assertThatThrownBy(() -> creator.apply(event("create.ttl"))).isInstanceOf(IllegalStateException.class);
+		Model create = event("create.ttl");
+		assertThatThrownBy(() -> creator.apply(create)).isInstanceOf(IllegalStateException.class);
 		assertThat(repository.get("https://example.org/id/thing/1")).isEmpty();
 
 		fail[0] = false;

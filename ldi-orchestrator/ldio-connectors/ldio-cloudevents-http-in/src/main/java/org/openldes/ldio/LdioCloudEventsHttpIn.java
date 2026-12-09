@@ -105,57 +105,73 @@ public class LdioCloudEventsHttpIn extends LdioInput implements Runnable {
 
 	private void readPages() {
 		final String pipeline = properties.getPipelineName();
-		CloudEventsCursor cursor = repository.get(pipeline)
-				.orElse(new CloudEventsCursor(properties.getStartPage(), 0, null));
-		while (true) {
-			final String pageUrl = properties.pageUrl(cursor.page());
-			final RequestHeaders headers = cursor.etag() == null
-					? RequestHeaders.empty()
-					: RequestHeaders.of(new RequestHeader(IF_NONE_MATCH, cursor.etag()));
-			log.atDebug().log("Fetching {}", pageUrl);
-			final Response response = requestExecutor.execute(new GetRequest(pageUrl, headers));
-
-			if (response.isNotModified()) {
-				// a page can be closed without its body changing: the 304 still says whether it is complete
-				if (isComplete(response)) {
-					if (cursor.eventsDone() == 0) {
-						// the page we saw empty is now complete without new events
-						logEmptyCompletePage(pipeline, pageUrl);
-						return;
-					}
-					cursor = nextPage(pipeline, cursor);
-					continue;
-				}
-				log.atDebug().log("{} not modified", pageUrl);
-				return;
-			}
-			if (!response.isSuccess()) {
-				log.error("Pipeline \"{}\": GET {} returned {}", pipeline, pageUrl, response.getHttpStatus());
-				return;
-			}
-			final Optional<List<Model>> models = parse(response, pageUrl);
-			if (models.isEmpty()) {
-				return;
-			}
-
-			final List<Model> events = models.get();
-			if (events.isEmpty() && isComplete(response)) {
-				logEmptyCompletePage(pipeline, pageUrl);
-				return;
-			}
-			for (int i = cursor.eventsDone(); i < events.size(); i++) {
-				processModel(events.get(i));
-			}
-			if (isComplete(response)) {
-				// one save: the cursor never rests on a closed page with its ETag
-				cursor = nextPage(pipeline, cursor);
-				continue;
-			}
-			final int eventsDone = Math.max(cursor.eventsDone(), events.size());
-			cursor = new CloudEventsCursor(cursor.page(), eventsDone, response.getFirstHeaderValue(ETAG).orElse(null));
-			repository.save(pipeline, cursor);
-			return;
+		Optional<CloudEventsCursor> cursor = Optional.of(repository.get(pipeline)
+				.orElse(new CloudEventsCursor(properties.getStartPage(), 0, null)));
+		while (cursor.isPresent()) {
+			cursor = readPage(pipeline, cursor.get());
 		}
+	}
+
+	/**
+	 * Reads the page of the cursor and emits its new events.
+	 *
+	 * @return the cursor of the next page when this page is complete and the next one is read now, empty to stop
+	 */
+	private Optional<CloudEventsCursor> readPage(String pipeline, CloudEventsCursor cursor) {
+		final String pageUrl = properties.pageUrl(cursor.page());
+		final RequestHeaders headers = cursor.etag() == null
+				? RequestHeaders.empty()
+				: RequestHeaders.of(new RequestHeader(IF_NONE_MATCH, cursor.etag()));
+		log.atDebug().log("Fetching {}", pageUrl);
+		final Response response = requestExecutor.execute(new GetRequest(pageUrl, headers));
+
+		if (response.isNotModified()) {
+			return readNotModifiedPage(pipeline, cursor, pageUrl, response);
+		}
+		if (!response.isSuccess()) {
+			log.error("Pipeline \"{}\": GET {} returned {}", pipeline, pageUrl, response.getHttpStatus());
+			return Optional.empty();
+		}
+		final Optional<List<Model>> models = parse(response, pageUrl);
+		if (models.isEmpty()) {
+			return Optional.empty();
+		}
+
+		final List<Model> events = models.get();
+		if (events.isEmpty() && isComplete(response)) {
+			logEmptyCompletePage(pipeline, pageUrl);
+			return Optional.empty();
+		}
+		for (int i = cursor.eventsDone(); i < events.size(); i++) {
+			processModel(events.get(i));
+		}
+		if (isComplete(response)) {
+			// one save: the cursor never rests on a closed page with its ETag
+			return Optional.of(nextPage(pipeline, cursor));
+		}
+		final int eventsDone = Math.max(cursor.eventsDone(), events.size());
+		repository.save(pipeline,
+				new CloudEventsCursor(cursor.page(), eventsDone, response.getFirstHeaderValue(ETAG).orElse(null)));
+		return Optional.empty();
+	}
+
+	/**
+	 * A page can be closed without its body changing: the 304 still says whether it is complete.
+	 *
+	 * @return the cursor of the next page when this page is now complete, empty to stop
+	 */
+	private Optional<CloudEventsCursor> readNotModifiedPage(String pipeline, CloudEventsCursor cursor, String pageUrl,
+	                                                        Response response) {
+		if (!isComplete(response)) {
+			log.atDebug().log("{} not modified", pageUrl);
+			return Optional.empty();
+		}
+		if (cursor.eventsDone() == 0) {
+			// the page we saw empty is now complete without new events
+			logEmptyCompletePage(pipeline, pageUrl);
+			return Optional.empty();
+		}
+		return Optional.of(nextPage(pipeline, cursor));
 	}
 
 	/**

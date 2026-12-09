@@ -20,11 +20,11 @@ import java.util.List;
 import java.util.Optional;
 
 public final class LdioCloudEventsHttpInProperties {
-	public static final String URL = "url";
+	public static final String URL_KEY = "url";
 	public static final String PAGE_PARAMETER = "page-parameter";
 	public static final String START_PAGE = "start-page";
 	public static final String PAGE_COMPLETE_HEADER = "page-complete-header";
-	public static final String INTERVAL = "interval";
+	public static final String INTERVAL_KEY = "interval";
 	public static final String ENVELOPE_CONTEXT = "envelope-context";
 	public static final String ENVELOPE_EXTRA_CONTEXTS = "envelope-extra-contexts";
 	public static final String MAX_JSONLD_CACHE_CAPACITY = "max-jsonld-cache-capacity";
@@ -61,15 +61,15 @@ public final class LdioCloudEventsHttpInProperties {
 	}
 
 	public static LdioCloudEventsHttpInProperties fromComponentProperties(ComponentProperties properties) {
-		final String url = properties.getOptionalProperty(URL)
-				.orElseThrow(() -> new ConfigPropertyMissingException(properties.getPipelineName(), properties.getComponentName(), URL));
+		final String url = properties.getOptionalProperty(URL_KEY)
+				.orElseThrow(() -> new ConfigPropertyMissingException(properties.getPipelineName(), properties.getComponentName(), URL_KEY));
 		return new LdioCloudEventsHttpInProperties(
 				properties.getPipelineName(),
 				url,
 				properties.getOptionalProperty(PAGE_PARAMETER).orElse(DEFAULT_PAGE_PARAMETER),
 				properties.getOptionalProperty(START_PAGE).map(Long::parseLong).orElse(DEFAULT_START_PAGE),
 				properties.getOptionalProperty(PAGE_COMPLETE_HEADER).orElse(DEFAULT_PAGE_COMPLETE_HEADER),
-				properties.getOptionalProperty(INTERVAL).map(LdioCloudEventsHttpInProperties::parseInterval).orElse(DEFAULT_INTERVAL),
+				properties.getOptionalProperty(INTERVAL_KEY).map(LdioCloudEventsHttpInProperties::parseInterval).orElse(DEFAULT_INTERVAL),
 				properties.getOptionalProperty(ENVELOPE_CONTEXT).map(LdioCloudEventsHttpInProperties::toContext).orElse(null),
 				properties.getPropertyList(ENVELOPE_EXTRA_CONTEXTS).stream().map(LdioCloudEventsHttpInProperties::toContext).toList(),
 				properties.getOptionalInteger(MAX_JSONLD_CACHE_CAPACITY).orElse(DEFAULT_MAX_JSONLD_CACHE_CAPACITY));
@@ -80,7 +80,7 @@ public final class LdioCloudEventsHttpInProperties {
 			return Duration.parse(interval);
 		} catch (DateTimeParseException e) {
 			throw new IllegalArgumentException(
-					"Invalid config for '%s': this must be an ISO 8601 duration, e.g. PT1M, not '%s'".formatted(INTERVAL, interval), e);
+					"Invalid config for '%s': this must be an ISO 8601 duration, e.g. PT1M, not '%s'".formatted(INTERVAL_KEY, interval), e);
 		}
 	}
 
