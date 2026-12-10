@@ -178,7 +178,8 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 			LOGGER.warn("Event {} on {} has no version id: skipped", id, objectIri);
 			return Prepared.NONE;
 		}
-		if (isTooLong(objectIri, id, version)) {
+		// the event time can become the version id (see versionSegment), so it is capped like the version id
+		if (isTooLong(objectIri, id, version, time)) {
 			return Prepared.NONE;
 		}
 		return applyToState(event, root, new EventRef(objectIri, id, time), kind, details.get(), version);
@@ -230,11 +231,11 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 	}
 
 	/** Whether an id does not fit in the state (logged). */
-	private static boolean isTooLong(String objectIri, String id, String version) {
+	private static boolean isTooLong(String objectIri, String id, String version, String time) {
 		if (objectIri.length() > MAX_OBJECT_IRI_LENGTH || id.length() > MAX_ID_LENGTH
-				|| version.length() > MAX_ID_LENGTH) {
+				|| version.length() > MAX_ID_LENGTH || time.length() > MAX_ID_LENGTH) {
 			if (LOGGER.isWarnEnabled()) {
-				LOGGER.warn("Event {} on {} has an object IRI longer than {}, or an event id or version id longer than {}: "
+				LOGGER.warn("Event {} on {} has an object IRI longer than {}, or an event id, version id or event time longer than {}: "
 						+ "skipped", abbreviate(id), abbreviate(objectIri), MAX_OBJECT_IRI_LENGTH, MAX_ID_LENGTH);
 			}
 			return true;
