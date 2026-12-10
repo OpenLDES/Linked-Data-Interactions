@@ -93,7 +93,7 @@ skipped.
   net for feeds that reuse one. A streaming component cannot replace a version it has already emitted, and an LDES
   Server keeps the first member for an IRI. When an event has the same version id as the last version of the object, the
   version IRI therefore uses the event time instead of the version id, and a warning is logged. The version id predicate
-  keeps the version id of the event. Only the last version of the object is compared, so only a reuse in consecutive
+  of the version gets the event time as well, so it stays the last segment of the IRI and unique per object. Only the last version of the object is compared, so only a reuse in consecutive
   versions is caught.
 - **Replays and order:** the state keeps the id of the last event applied to each object. An event with an id that is
   not higher than the stored one is skipped, so a replay after a restart does no harm. The ids are compared as numbers
@@ -126,7 +126,8 @@ the `changefeeds` vocabulary. They are fixed: only the predicate that holds the 
 
 A version of a content correction (`inhoudCorrectie`) also gets `prov:wasRevisionOf` the corrected version: the object
 IRI, a `/` and the corrected version id. Its version id is the version id from the payload, or the event time when there
-is none. If that equals the corrected version id, the event time is used.
+is none. If that equals the corrected version id, the event time is used, for the version IRI and the version id
+predicate alike.
 
 ## Config
 

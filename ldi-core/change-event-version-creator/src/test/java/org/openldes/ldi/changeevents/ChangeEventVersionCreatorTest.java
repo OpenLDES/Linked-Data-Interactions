@@ -324,7 +324,7 @@ class ChangeEventVersionCreatorTest {
 	}
 
 	@Test
-	void twoEventsWithTheSameVersionId_theSecondVersionIriUsesTheEventTime() {
+	void twoEventsWithTheSameVersionId_theSecondVersionUsesTheEventTimeInItsIriAndVersionId() {
 		creator.transform(events("create"));
 		List<Model> first = creator.transform(events("update-status"));
 
@@ -334,11 +334,12 @@ class ChangeEventVersionCreatorTest {
 		assertThat(second).hasSize(1);
 		Model v = second.getFirst();
 		String iri = OBJECT + "/2026-01-02T00:00:00.5+01:00";
-		assertThat(v.contains(version(v, iri), VERSIE_ID, V2)).isTrue();
+		assertThat(v.contains(version(v, iri), VERSIE_ID, "2026-01-02T00:00:00.5+01:00")).isTrue();
+		assertThat(v.contains(version(v, iri), VERSIE_ID, V2)).isFalse();
 		assertThat(v.containsResource(ResourceFactory.createResource(OBJECT + "/" + V2))).isFalse();
 		assertThat(values(v, iri, LABEL)).containsExactly(v.createLiteral("Y", "nl"));
 		assertThat(values(v, iri, STATUS)).containsExactly(CONCEPT_B);
-		assertThat(repository.get(OBJECT).orElseThrow().versionId()).isEqualTo(V2);
+		assertThat(repository.get(OBJECT).orElseThrow().versionId()).isEqualTo("2026-01-02T00:00:00.5+01:00");
 		assertThat(warnings()).hasSize(1);
 		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, V2);
 		assertLdesReady(v);

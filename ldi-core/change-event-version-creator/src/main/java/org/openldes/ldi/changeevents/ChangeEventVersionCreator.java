@@ -265,7 +265,9 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 
 		ObjectState last = previous.orElse(null);
 		Model state = newState(event, root, kind, last, details.category(), ref);
-		String versionIri = objectIri + "/" + versionSegment(version, details.revisionOf(), last, ref);
+		// the version id of the version is its IRI segment, so it stays unique per object like the IRI
+		String versionSegment = versionSegment(version, details.revisionOf(), last, ref);
+		String versionIri = objectIri + "/" + versionSegment;
 		if (!isAbsoluteIri(versionIri)) {
 			LOGGER.warn("Event {} on {} gives an invalid version IRI {}: skipped", id, objectIri, versionIri);
 			return Prepared.NONE;
@@ -277,9 +279,9 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 			return Prepared.NONE;
 		}
 
-		Model output = version(new NewVersion(ref, versionIri, version, revisionIri, kind == Kind.DELETE), root, state);
+		Model output = version(new NewVersion(ref, versionIri, versionSegment, revisionIri, kind == Kind.DELETE), root, state);
 		return new Prepared(List.of(output),
-				Optional.of(new ObjectState(objectIri, id, version, kind == Kind.DELETE, state)));
+				Optional.of(new ObjectState(objectIri, id, versionSegment, kind == Kind.DELETE, state)));
 	}
 
 	private static void logMissingObject(Kind kind, boolean unknown, EventRef ref) {
@@ -309,7 +311,8 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 	}
 
 	/**
-	 * The last segment of the version IRI: the version id, or the event time when that id is already taken.
+	 * The last segment of the version IRI, which is also the version id of the version: the version id of the event,
+	 * or the event time when that id is already taken.
 	 *
 	 * @param previous the last state of the object, null when it is unknown
 	 */

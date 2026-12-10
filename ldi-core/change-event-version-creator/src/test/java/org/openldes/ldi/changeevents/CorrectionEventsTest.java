@@ -146,7 +146,7 @@ class CorrectionEventsTest {
 	}
 
 	@Test
-	void inhoudCorrectie_reusingTheCorrectedVersionId_usesTheEventTimeInTheIri() {
+	void inhoudCorrectie_reusingTheCorrectedVersionId_usesTheEventTimeInTheIriAndVersionId() {
 		creator.transform(events("create"));
 
 		List<Model> out = creator.transform(correction("update-inhoud-same-versie"));
@@ -154,7 +154,9 @@ class CorrectionEventsTest {
 		assertThat(out).hasSize(1);
 		Model v = out.getFirst();
 		Resource version = v.getResource(OBJECT + "/2026-01-02T00:00:00.2+01:00");
-		assertThat(v.contains(version, VERSIE_ID, V1)).isTrue();
+		assertThat(v.contains(version, VERSIE_ID, "2026-01-02T00:00:00.2+01:00")).isTrue();
+		assertThat(v.contains(version, VERSIE_ID, V1)).isFalse();
+		assertThat(repository.get(OBJECT).orElseThrow().versionId()).isEqualTo("2026-01-02T00:00:00.2+01:00");
 		assertThat(v.contains(version, WAS_REVISION_OF, v.getResource(OBJECT + "/" + V1))).isTrue();
 		assertThat(v.containsResource(ResourceFactory.createResource(OBJECT + "/" + V1))).isTrue();
 		assertThat(v.listSubjects().filterKeep(Resource::isURIResource).toList()).containsExactly(version);
