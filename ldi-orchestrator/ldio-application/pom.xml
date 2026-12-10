@@ -179,6 +179,26 @@
             </dependencies>
         </profile>
         <profile>
+            <id>ldio-cloudevents-http-in</id>
+            <dependencies>
+                <dependency>
+                    <groupId>org.openldes.ldio</groupId>
+                    <artifactId>ldio-cloudevents-http-in</artifactId>
+                    <version>${project.version}</version>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>ldio-change-event-version-creator</id>
+            <dependencies>
+                <dependency>
+                    <groupId>org.openldes.ldio</groupId>
+                    <artifactId>ldio-change-event-version-creator</artifactId>
+                    <version>${project.version}</version>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
             <id>ldio-kafka</id>
             <dependencies>
                 <dependency>
@@ -384,6 +404,16 @@
                 <dependency>
                     <groupId>org.openldes.ldio</groupId>
                     <artifactId>ldio-change-detection-filter</artifactId>
+                    <version>${project.version}</version>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>ldio-cloudevents-payload-parser</id>
+            <dependencies>
+                <dependency>
+                    <groupId>org.openldes.ldio</groupId>
+                    <artifactId>ldio-cloudevents-payload-parser</artifactId>
                     <version>${project.version}</version>
                 </dependency>
             </dependencies>
