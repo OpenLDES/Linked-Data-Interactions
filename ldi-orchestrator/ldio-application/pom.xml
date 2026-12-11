@@ -81,6 +81,12 @@
             <version>${springdoc-openapi.version}</version>
         </dependency>
         <!-- TEST -->
+        <dependency>
+            <groupId>org.openldes.ldio</groupId>
+            <artifactId>ldio-internal</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -374,6 +380,16 @@
                 <dependency>
                     <groupId>org.openldes.ldio</groupId>
                     <artifactId>ldio-noop-out</artifactId>
+                    <version>${project.version}</version>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>ldio-internal</id>
+            <dependencies>
+                <dependency>
+                    <groupId>org.openldes.ldio</groupId>
+                    <artifactId>ldio-internal</artifactId>
                     <version>${project.version}</version>
                 </dependency>
             </dependencies>
