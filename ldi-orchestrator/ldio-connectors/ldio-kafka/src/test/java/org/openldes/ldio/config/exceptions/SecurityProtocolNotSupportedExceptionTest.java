@@ -11,7 +11,7 @@ class SecurityProtocolNotSupportedExceptionTest {
 	void testExceptionMessage() {
 		SecurityProtocolNotSupportedException exception = new SecurityProtocolNotSupportedException("key");
 		assertEquals(
-				"java.lang.IllegalArgumentException: Invalid 'key', the supported protocols are: [NO_AUTH, SASL_SSL_PLAIN]",
+				"java.lang.IllegalArgumentException: Invalid 'key', the supported protocols are: [NO_AUTH, SASL_SSL_PLAIN, SASL_SSL_ENTRA]",
 				exception.getMessage());
 	}
 

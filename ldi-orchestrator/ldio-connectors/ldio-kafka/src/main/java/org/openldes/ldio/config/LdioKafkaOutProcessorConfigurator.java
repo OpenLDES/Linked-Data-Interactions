@@ -4,9 +4,7 @@ import org.openldes.ldi.extractor.PropertyPathExtractor;
 import org.openldes.ldi.rdf.formatter.LdiRdfWriterProperties;
 import org.openldes.ldi.types.LdiComponent;
 import org.openldes.ldio.LdioKafkaOut;
-import org.openldes.ldio.auth.KafkaAuthStrategy;
-import org.openldes.ldio.auth.SaslSslPlainConfigProvider;
-import org.openldes.ldio.exceptions.SecurityProtocolNotSupportedException;
+import org.openldes.ldio.auth.KafkaSecurityConfigFactory;
 import org.openldes.ldio.keyextractor.KafkaKeyExtractor;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import org.openldes.ldio.pipeline.creation.LdioOutputConfigurator;
@@ -19,8 +17,6 @@ import org.springframework.kafka.core.KafkaTemplate;
 import java.util.HashMap;
 
 import static org.openldes.ldi.rdf.formatter.LdiRdfWriterProperties.RDF_WRITER;
-import static org.openldes.ldio.auth.KafkaAuthStrategy.NO_AUTH;
-import static org.openldes.ldio.auth.KafkaAuthStrategy.SASL_SSL_PLAIN;
 import static org.openldes.ldio.config.KafkaOutConfigKeys.*;
 
 public class LdioKafkaOutProcessorConfigurator implements LdioOutputConfigurator {
@@ -53,19 +49,11 @@ public class LdioKafkaOutProcessorConfigurator implements LdioOutputConfigurator
 
 	private KafkaTemplate<String, String> createKafkaTemplate(ComponentProperties config) {
 		final var configProps = new HashMap<String, Object>();
-		configProps.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, config.getProperty(BOOTSTRAP_SERVERS));
+		final String bootstrapServers = config.getProperty(BOOTSTRAP_SERVERS);
+		configProps.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
 		configProps.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
 		configProps.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
-
-		var authStrategy = KafkaAuthStrategy.from(config.getOptionalProperty(SECURITY_PROTOCOL)
-				.orElse(NO_AUTH.name()))
-				.orElseThrow(() -> new SecurityProtocolNotSupportedException(SECURITY_PROTOCOL));
-
-		if (SASL_SSL_PLAIN.equals(authStrategy)) {
-			final String user = config.getProperty(SASL_JAAS_USER);
-			final String password = config.getProperty(SASL_JAAS_PASSWORD);
-			configProps.putAll(new SaslSslPlainConfigProvider().createSaslSslPlainConfig(user, password));
-		}
+		configProps.putAll(KafkaSecurityConfigFactory.create(config, bootstrapServers));
 
 		return new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(configProps));
 	}
