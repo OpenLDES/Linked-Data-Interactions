@@ -60,6 +60,13 @@ public class EntraIdOAuthBearerLoginCallbackHandler implements AuthenticateCallb
 	private TokenRequestContext tokenRequestContext;
 	private String principalName;
 
+	/**
+	 * Used by Kafka, which instantiates the configured login callback handler class reflectively.
+	 */
+	public EntraIdOAuthBearerLoginCallbackHandler() {
+		this(EntraIdOAuthBearerLoginCallbackHandler::createCredential);
+	}
+
 	EntraIdOAuthBearerLoginCallbackHandler(Function<Map<String, ?>, TokenCredential> credentialFactory) {
 		this.credentialFactory = credentialFactory;
 	}
