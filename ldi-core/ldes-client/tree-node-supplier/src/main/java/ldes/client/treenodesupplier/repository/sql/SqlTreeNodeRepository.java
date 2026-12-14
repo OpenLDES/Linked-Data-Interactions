@@ -7,6 +7,7 @@ import ldes.client.treenodesupplier.repository.TreeNodeRecordRepository;
 import ldes.client.treenodesupplier.repository.mapper.TreeNodeRecordEntityMapper;
 
 import javax.persistence.EntityManager;
+import java.util.List;
 import java.util.Optional;
 
 public class SqlTreeNodeRepository implements TreeNodeRecordRepository {
@@ -56,6 +57,36 @@ public class SqlTreeNodeRepository implements TreeNodeRecordRepository {
 				.getResultStream()
 				.findFirst()
 				.isPresent();
+	}
+
+	@Override
+	public Optional<TreeNodeRecord> getTreeNodeRecordById(String treeNodeId) {
+		return entityManager
+				.createNamedQuery("TreeNode.getById", TreeNodeRecordEntity.class)
+				.setParameter("id", treeNodeId)
+				.setMaxResults(1)
+				.getResultStream()
+				.findFirst()
+				.map(TreeNodeRecordEntityMapper::toTreeNode);
+	}
+
+	@Override
+	public List<TreeNodeRecord> getTreeNodeRecordsByOrigin(String origin) {
+		return entityManager
+				.createNamedQuery("TreeNode.getByOrigin", TreeNodeRecordEntity.class)
+				.setParameter("origin", origin)
+				.getResultStream()
+				.map(TreeNodeRecordEntityMapper::toTreeNode)
+				.toList();
+	}
+
+	@Override
+	public List<TreeNodeRecord> getStartingTreeNodeRecords() {
+		return entityManager
+				.createNamedQuery("TreeNode.getStartingNodes", TreeNodeRecordEntity.class)
+				.getResultStream()
+				.map(TreeNodeRecordEntityMapper::toTreeNode)
+				.toList();
 	}
 
 	@Override

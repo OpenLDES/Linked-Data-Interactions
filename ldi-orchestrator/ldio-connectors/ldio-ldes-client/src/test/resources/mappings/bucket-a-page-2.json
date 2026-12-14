@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "/buckets?bucket=a&page=2"
+  },
+  "response": {
+    "status": 200,
+    "bodyFileName": "bucket-a-page-2.ttl",
+    "headers": {
+      "Content-Type": "text/turtle;charset=UTF-8",
+      "Cache-Control": "public, max-age=1"
+    }
+  }
+}

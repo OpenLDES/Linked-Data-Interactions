@@ -37,9 +37,18 @@ public class MemberSupplierFactory {
 	}
 
 	public MemberSupplier getMemberSupplier() {
+		return createMemberSupplier().memberSupplier();
+	}
+
+	/**
+	 * Creates the MemberSupplier, and also returns the TreeNodeProcessor it wraps, so urls can be added to and removed
+	 * from the running client
+	 */
+	public LdesClientMemberSupplier createMemberSupplier() {
 		log.info("Starting LdesClientRunner run setup");
 		final EventStreamProperties eventStreamProperties = eventStreamPropertiesFetcher.fetchEventStreamProperties(new PropertiesRequest(clientProperties.getFirstUrl(), clientProperties.getSourceFormat()));
-		MemberSupplier baseMemberSupplier = new MemberSupplierImpl(getTreeNodeProcessor(eventStreamProperties), clientProperties.isKeepStateEnabled());
+		final TreeNodeProcessor treeNodeProcessor = getTreeNodeProcessor(eventStreamProperties);
+		MemberSupplier baseMemberSupplier = new MemberSupplierImpl(treeNodeProcessor, clientProperties.isKeepStateEnabled());
 		baseMemberSupplier = new MemberSupplierWrappersBuilder()
 				.withEventStreamProperties(eventStreamProperties)
 				.withLdioLdesClientProperties(clientProperties)
@@ -47,7 +56,10 @@ public class MemberSupplierFactory {
 				.wrapMemberSupplier(baseMemberSupplier);
 
 		log.info("LdesClientRunner setup finished");
-		return baseMemberSupplier;
+		return new LdesClientMemberSupplier(baseMemberSupplier, treeNodeProcessor);
+	}
+
+	public record LdesClientMemberSupplier(MemberSupplier memberSupplier, TreeNodeProcessor treeNodeProcessor) {
 	}
 
 	private TreeNodeProcessor getTreeNodeProcessor(EventStreamProperties eventStreamProperties) {
