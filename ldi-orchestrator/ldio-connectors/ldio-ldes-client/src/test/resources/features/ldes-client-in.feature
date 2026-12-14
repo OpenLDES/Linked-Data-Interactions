@@ -55,3 +55,22 @@ Feature: LdesClientIntegrationTest
       | isExactlyOnceFilterEnabled | expectedMemberSize |
       | true                       | 4                  |
       | false                      | 8                  |
+
+  Scenario: Adding and removing urls of a running LDES Client
+    Given I want to follow the following LDES
+      | /buckets?bucket=a |
+    And I want to add the following properties
+      | dynamic-urls   | true |
+      | await-new-urls | true |
+    When I start an ldes-ldio-in component
+    Then All 2 members from the stream are passed to the pipeline
+    And The url "/buckets?bucket=a&page=2" is being polled
+    When I add the url "/buckets?bucket=b" to the running client
+    Then All 4 members from the stream are passed to the pipeline
+    When I remove the url "/buckets?bucket=a" from the running client
+    Then The url "/buckets?bucket=a&page=2" is not polled anymore
+    And The running client lists the following urls
+      | /buckets?bucket=a | REMOVED                               |
+      | /buckets?bucket=b | IMMUTABLE_WITHOUT_UNPROCESSED_MEMBERS |
+    When I add the url "/buckets?bucket=a" to the running client
+    Then The url "/buckets?bucket=a&page=2" is being polled

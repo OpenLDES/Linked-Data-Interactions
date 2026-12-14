@@ -77,11 +77,26 @@ public class LdioRequestExecutorSupplier {
         }
     }
 
+    /**
+     * Creates a RequestExecutor with the configured authentication and headers, but without retries and rate
+     * limiting, and with the given timeouts instead of the configured ones. It is meant for short checks that a caller
+     * waits for: those must not wait for retries, nor use the request budget of the rate limiter.
+     *
+     * @param props    the component properties with the authentication and header config
+     * @param timeouts the timeouts to apply to every request
+     */
+    public RequestExecutor getRequestExecutorWithoutRetriesAndRateLimit(ComponentProperties props, HttpTimeouts timeouts) {
+        return getBaseRequestExecutor(props, timeouts);
+    }
+
     private RequestExecutor getBaseRequestExecutor(ComponentProperties componentProperties) {
+        return getBaseRequestExecutor(componentProperties, getTimeouts(componentProperties));
+    }
+
+    private RequestExecutor getBaseRequestExecutor(ComponentProperties componentProperties, HttpTimeouts timeouts) {
         Optional<AuthStrategy> authentication = AuthStrategy
                 .from(componentProperties.getOptionalProperty(AUTH_TYPE).orElse(NO_AUTH.name()));
         final List<Header> headers = getHttpHeaders(componentProperties);
-        final HttpTimeouts timeouts = getTimeouts(componentProperties);
 
         if (authentication.isPresent()) {
             return switch (authentication.get()) {

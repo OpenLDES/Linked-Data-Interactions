@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "/buckets?bucket=b"
+  },
+  "response": {
+    "status": 200,
+    "bodyFileName": "bucket-b.ttl",
+    "headers": {
+      "Content-Type": "text/turtle;charset=UTF-8",
+      "Cache-Control": "public, max-age=604800, immutable"
+    }
+  }
+}

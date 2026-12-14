@@ -3,6 +3,7 @@ package ldes.client.treenodesupplier.repository;
 import ldes.client.treenodesupplier.domain.entities.TreeNodeRecord;
 import ldes.client.treenodesupplier.domain.valueobject.TreeNodeStatus;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface TreeNodeRecordRepository {
@@ -33,6 +34,28 @@ public interface TreeNodeRecordRepository {
 	 * @return <code>true</code> if the tree node exists
 	 */
 	boolean existsByIdAndStatus(String treeNodeId, TreeNodeStatus treeNodeStatus);
+
+	/**
+	 * Searches the TreeNodeRecord with the specified id, whatever its status
+	 *
+	 * @return the TreeNodeRecord, or an empty optional
+	 */
+	Optional<TreeNodeRecord> getTreeNodeRecordById(String treeNodeId);
+
+	/**
+	 * Searches all TreeNodeRecords that were discovered from the specified starting url, the starting url included
+	 *
+	 * @param origin the starting url
+	 * @return all TreeNodeRecords with that origin, whatever their status
+	 */
+	List<TreeNodeRecord> getTreeNodeRecordsByOrigin(String origin);
+
+	/**
+	 * Searches all TreeNodeRecords that are a starting url, i.e. that are their own origin
+	 *
+	 * @return all starting TreeNodeRecords, whatever their status
+	 */
+	List<TreeNodeRecord> getStartingTreeNodeRecords();
 
 	/**
 	 * Clean up the repository when it is not used anymore
