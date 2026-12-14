@@ -2,3 +2,7 @@
 # Pipelines are read from the folder below; see config/pipelines/.
 orchestrator:
   directory: /ldio/pipelines
+
+springdoc:
+  swagger-ui:
+    path: /v1/swagger

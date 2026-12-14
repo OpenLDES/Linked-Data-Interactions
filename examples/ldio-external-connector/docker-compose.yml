@@ -16,7 +16,12 @@ services:
       - ${MAVEN_REPOSITORY:-~/.m2/repository}:/root/.m2/repository
 
   ldio:
-    image: ${LDIO_IMAGE:-ldio:local}
+    image: openldes/ldi-orchestrator
+    # Forces /ldio/plugins onto the classpath next to /ldio/lib. .github/ldio.Dockerfile now does this by default,
+    # but published images until then only load /ldio/lib. Can be removed once such an image is used.
+    # (Setting LOADER_PATH as an environment variable does not work: the image's -Dloader.path takes precedence.)
+    command: ["java", "-cp", "ldio-application.jar", "-Dloader.path=lib/,plugins/", "-XX:-UseBASE64Intrinsics",
+              "org.springframework.boot.loader.PropertiesLauncher"]
     depends_on:
       connector-build:
         condition: service_completed_successfully

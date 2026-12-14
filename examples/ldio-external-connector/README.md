@@ -21,29 +21,22 @@ src/main/resources/META-INF/spring/
 config/ldio.yml                 mounted as /ldio/application.yml
 config/pipelines/example.yml    the pipeline
 docker-compose.yml              builds the connector, runs LDIO with ./target/plugins mounted on /ldio/plugins
-validate.sh                     end-to-end check
 ```
 
 ## Run it
 
-1. Build the LDIO image (from the repository root):
-
-   ```shell
-   mvn package -DskipTests
-   docker build -f .github/ldio.Dockerfile -t ldio:local .
-   ```
-
-   or use a published image that has the `/ldio/plugins` folder: `LDIO_IMAGE=ldes/ldi-orchestrator:<version>`.
-
-2. Start it (from this folder):
+1. Start it (from this folder):
 
    ```shell
    docker compose up
    ```
 
-   The `connector-build` service builds the jar with Maven into `./target/plugins`, then LDIO starts.
+   The `connector-build` service builds the jar with Maven into `./target/plugins`, then LDIO
+   (`openldes/ldi-orchestrator`) starts. The compose file sets the LDIO start command so that `/ldio/plugins` is on
+   the classpath: images built from the current `.github/ldio.Dockerfile` do that by default, but older published
+   images only load `/ldio/lib`.
 
-3. Send data:
+2. Send data:
 
    ```shell
    curl -X POST http://localhost:8080/example -H 'Content-Type: text/turtle' \
@@ -53,11 +46,8 @@ validate.sh                     end-to-end check
    The logs show `Example:TripleCountOut [from-plugins-folder] received model with 2 triples`, and the
    `Ldio:ConsoleOut` output contains the `taggedBy "external-connector"` triple added by the transformer.
 
-Or run everything, including the checks, with `./validate.sh`.
-
 | Variable           | Default                | Purpose                                                |
 |--------------------|------------------------|--------------------------------------------------------|
-| `LDIO_IMAGE`       | `ldio:local`           | LDIO image to run                                      |
 | `LDIO_VERSION`     | `3.2.4-SNAPSHOT`       | `ldio-common` version to compile against (match image) |
 | `LDIO_PORT`        | `8080`                 | host port                                              |
 | `MAVEN_REPOSITORY` | `~/.m2/repository`     | local Maven repository reused by the build container   |

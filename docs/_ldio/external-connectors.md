@@ -94,6 +94,15 @@ services:
       - "8080:8080"
 ````
 
+{: .note }
+> Images published before the `/ldio/plugins` folder was introduced only load `/ldio/lib`. For those, also override the
+> start command so the folder is put on the classpath:
+>
+> ````yaml
+>     command: ["java", "-cp", "ldio-application.jar", "-Dloader.path=lib/,plugins/", "-XX:-UseBASE64Intrinsics",
+>               "org.springframework.boot.loader.PropertiesLauncher"]
+> ````
+
 The components can then be used in pipelines next to the built-in ones:
 
 ````yaml
