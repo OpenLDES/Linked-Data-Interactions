@@ -43,11 +43,11 @@ docker compose up
 > ``- ./file.extension:/ldio/file.extension:ro``
 
 {: .note }
-> If any custom processors have been created, you can add the jars in your volume binding pointing to the ``ldio/lib`` folder as follows:
+> If any custom processors have been created, you can mount a folder containing their jars on the ``ldio/plugins`` folder as follows:
 >
-> Note that the name given for the jar file can be whatever, as long as it is unique.
+> ``- <path to folder with custom processor jars>:/ldio/plugins:ro``
 >
-> ``- <path to custom processor>:/ldio/lib/custom-processor.jar:ro``
+> See [External Connectors](./external-connectors) for how to write and package them.
 
 ## Enable swagger UI
 

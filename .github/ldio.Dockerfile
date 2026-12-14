@@ -44,4 +44,8 @@ COPY ./ldi-orchestrator/ldio-connectors/ldio-http-sparql-out/target/ldio-http-sp
 RUN mkdir "state"
 RUN chmod -R 777 ./state
 
-CMD ["java", "-cp", "ldio-application.jar", "-Dloader.path=lib/", "-XX:-UseBASE64Intrinsics", "org.springframework.boot.loader.PropertiesLauncher"]
+## External connectors: mount a folder of connector jars on /ldio/plugins (e.g. `-v ./my-plugins:/ldio/plugins:ro`).
+## Kept separate from lib/ so that such a mount never hides the built-in connectors.
+RUN mkdir "plugins"
+
+CMD ["java", "-cp", "ldio-application.jar", "-Dloader.path=lib/,plugins/", "-XX:-UseBASE64Intrinsics", "org.springframework.boot.loader.PropertiesLauncher"]

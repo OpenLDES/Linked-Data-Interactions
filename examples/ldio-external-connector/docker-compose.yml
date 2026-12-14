@@ -1,0 +1,29 @@
+# Runs the standard LDIO image with an external connector mounted on /ldio/plugins.
+#
+#   docker compose up
+#
+# Then POST RDF to http://localhost:${LDIO_PORT:-8080}/example (see README.md), or run ./validate.sh.
+services:
+
+  # Builds the connector jar into ./target/plugins. Remove this service if you build the jar yourself.
+  connector-build:
+    image: maven:3.9-amazoncorretto-21
+    working_dir: /build
+    command: mvn -B -q package -Dldio.version=${LDIO_VERSION:-3.2.4-SNAPSHOT}
+    volumes:
+      - ./:/build
+      # Reuses your local Maven repository (also needed to resolve a locally built ldio-common SNAPSHOT)
+      - ${MAVEN_REPOSITORY:-~/.m2/repository}:/root/.m2/repository
+
+  ldio:
+    image: ${LDIO_IMAGE:-ldio:local}
+    depends_on:
+      connector-build:
+        condition: service_completed_successfully
+    ports:
+      - "${LDIO_PORT:-8080}:8080"
+    volumes:
+      - ./config/ldio.yml:/ldio/application.yml:ro
+      - ./config/pipelines:/ldio/pipelines:ro
+      # Every jar in this folder is added to the LDIO classpath, next to the built-in connectors in /ldio/lib
+      - ./target/plugins:/ldio/plugins:ro

@@ -1,0 +1,4 @@
+# Mounted as /ldio/application.yml.
+# Pipelines are read from the folder below; see config/pipelines/.
+orchestrator:
+  directory: /ldio/pipelines
