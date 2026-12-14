@@ -29,14 +29,18 @@ This component exposes two endpoints:
 
 ## Config
 
-| Property                 | Description                                                                                                     | Required | Default      | Example                                                         | Supported values    |
-|:-------------------------|:----------------------------------------------------------------------------------------------------------------|:---------|:-------------|:----------------------------------------------------------------|:--------------------|
-| _connector-transfer-url_ | The transfer url of the EDC connector which has to be called to start a transfer                                | Yes      | N/A          | http://consumer-connector:29193/management/v2/transferprocesses | HTTP and HTTPS urls |
-| _proxy-url-to-replace_   | Makes it possible to proxy a part of the url of the LDES**. Indicates which part of the url should be replaced. | No       | empty string | http://ldes-behind-connectors.dev                               | string              |
-| _proxy-url-replacement_  | Makes it possible to proxy a part of the url of the LDES**. Indicates the replacement url part.                 | No       | memory       | http://consumer-connector:29193                                 | string              |
+{% include ldio-generated/connectors/ldio-ldes-client-connector.md %}
 
-** The url mentioned here are the actual url's used by the LDES Server (hostname). These are included in the results
-bodies to indicate relations, etc. This is a temporary solution until the client and server support relative urls.
+The proxy urls are the actual urls used by the LDES Server (hostname). These are included in the results bodies to
+indicate relations, etc. This is a temporary solution until the client and server support relative urls.
+
+The [LDES client properties](./ldio-ldes-client#ldes-client-properties) apply as well:
+
+{% include ldio-generated/groups/ldes-client.md %}
+
+### State persistence properties
+
+{% include ldio-generated/groups/state-persistence.md %}
 
 ## Examples
 
@@ -44,7 +48,8 @@ bodies to indicate relations, etc. This is a temporary solution until the client
 input:
   name: Ldio:LdesClientConnector
   config:
-    url: http://consumer-connector:29291/public
+    urls:
+      - http://consumer-connector:29291/public
     connector-transfer-url: http://consumer-connector:29193/management/v2/transferprocesses
     proxy-url-to-replace: http://localhost:8081/devices
     proxy-url-replacement: http://consumer-connector:29291/public

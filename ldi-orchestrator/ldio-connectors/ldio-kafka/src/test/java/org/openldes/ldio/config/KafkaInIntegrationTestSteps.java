@@ -2,6 +2,7 @@ package org.openldes.ldio.config;
 
 import org.openldes.ldi.services.ComponentExecutor;
 import org.openldes.ldi.types.LdiAdapter;
+import org.openldes.ldio.LdioKafkaInConnector;
 import org.openldes.ldio.pipeline.OrchestratorConfig;
 import org.openldes.ldio.pipeline.PipelineConfig;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
@@ -65,7 +66,7 @@ public class KafkaInIntegrationTestSteps extends KafkaIntegrationTest {
 			adapterResult.add(content);
 			return Stream.of(toModel(content));
 		};
-		var ldioKafkaInConfigurator = new LdioKafkaInAutoConfig().ldioConfigurator(null);
+		var ldioKafkaInConfigurator = new LdioKafkaInConnector(null);
 		kafkaIn = ldioKafkaInConfigurator.configure(adapter, componentExecutor, applicationEventPublisher, properties);
 	}
 

@@ -1,6 +1,7 @@
 package org.openldes.ldio.config;
 
 import org.openldes.ldi.services.ComponentExecutor;
+import org.openldes.ldio.LdioLdesClientConnector;
 import org.openldes.ldio.LdioLdesClientPropertyKeys;
 import org.openldes.ldio.management.status.ClientStatusService;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
@@ -61,7 +62,7 @@ public class LdioLdesClientITSteps extends LdesClientInIT {
 		ComponentExecutor componentExecutor = members::add;
 
 		var props = new ComponentProperties(pipelineName, NAME, componentPropsMap);
-		var ldioInputConfigurator = new LdioLdesClientAutoConfig().ldioConfigurator(statusService, null);
+		var ldioInputConfigurator = new LdioLdesClientConnector(statusService, null);
 		ldioInputConfigurator.configure(null, componentExecutor, applicationEventPublisher, props);
 	}
 

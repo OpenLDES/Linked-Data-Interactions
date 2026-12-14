@@ -2,6 +2,7 @@ package org.openldes.ldio.config;
 
 import org.openldes.ldi.types.LdiAdapter;
 import org.openldes.ldi.types.LdiComponent;
+import org.openldes.ldio.LdioJsonToLdAdapterConnector;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
@@ -18,7 +19,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 
-import static org.openldes.ldio.config.LdioJsonToLdAdapterAutoConfig.NAME;
+import static org.openldes.ldio.LdioJsonToLdAdapterConnector.NAME;
 import static org.junit.Assert.assertTrue;
 
 public class JsonToLdIntegrationSteps {
@@ -36,7 +37,7 @@ public class JsonToLdIntegrationSteps {
 	@And("I create the adapter")
 	public void iCreateAdapter() {
 		ComponentProperties properties = new ComponentProperties("pipeline", NAME, config);
-		adapter = new LdioJsonToLdAdapterAutoConfig.LdioJsonToLdConfigurator().configure(properties);
+		adapter = new LdioJsonToLdAdapterConnector().configure(properties);
 	}
 
 	@When("I send a json object")

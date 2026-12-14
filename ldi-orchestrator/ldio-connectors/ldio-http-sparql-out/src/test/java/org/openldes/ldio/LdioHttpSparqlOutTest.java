@@ -1,7 +1,6 @@
 package org.openldes.ldio;
 
 import org.openldes.ldi.types.LdiOutput;
-import org.openldes.ldio.config.LdioHttpSparqlOutAutoConfig;
 import org.openldes.ldio.config.LdioHttpSparqlOutProperties;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import org.openldes.ldio.pipeline.exception.ConfigPropertyMissingException;
@@ -36,7 +35,7 @@ class LdioHttpSparqlOutTest {
 			"graph", "http://example.graph.com"
 	);
 	private static Model model;
-	private final LdioHttpSparqlOutAutoConfig.LdioHttpSparqlOutConfigurator configurator = new LdioHttpSparqlOutAutoConfig().ldiHttpSparqlOutConfigurator();
+	private final LdioHttpSparqlOutConnector configurator = new LdioHttpSparqlOutConnector();
 	private LdiOutput ldioHttpSparqlOut;
 
 	@BeforeAll
@@ -142,4 +141,4 @@ class LdioHttpSparqlOutTest {
 			).map(Arguments::of);
 		}
 	}
-}
+}

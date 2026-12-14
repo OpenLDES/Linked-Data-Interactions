@@ -2,7 +2,6 @@ package org.openldes.ldio;
 
 import org.openldes.ldi.services.ComponentExecutor;
 import org.openldes.ldi.types.LdiAdapter;
-import org.openldes.ldio.config.LdioHttpInAutoConfig;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import org.openldes.ldio.pipeline.creation.LdioInput;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +41,7 @@ class LdioHttpInputTest {
 
 		when(adapter.apply(any())).thenReturn(Stream.empty());
 
-		input = (LdioInput) new LdioHttpInAutoConfig.LdioHttpInConfigurator(eventPublisher, null)
+		input = (LdioInput) new LdioHttpInConnector(eventPublisher, null)
 				.configure(adapter, executor, eventPublisher, new ComponentProperties(endpoint, NAME));
 	}
 

@@ -15,7 +15,7 @@ public class RemoteUrlExtractor {
         this.config = config;
     }
 
-    String getRemoteUrl() {
+    public String getRemoteUrl() {
         String remoteUrl = config.getProperty(REMOTE_URL);
 
         Pattern pattern = Pattern.compile(REMOTE_URL_REGEX, Pattern.CASE_INSENSITIVE);

@@ -1,54 +1,16 @@
 ### LDIO Http Requester properties
 
-#### Authentication properties
+{% include ldio-generated/groups/http-requester.md %}
 
-| Property            | Description                                                            | Required | Default   | Supported values                              | Example                     |
-|:--------------------|:-----------------------------------------------------------------------|:---------|:----------|:----------------------------------------------|:----------------------------|
-| _auth.type_           | The type of authentication required by the LDES server                 | No       | NO_AUTH   | NO_AUTH, API_KEY or OAUTH2_CLIENT_CREDENTIALS | OAUTH2_CLIENT_CREDENTIALS   |
-| _auth.api-key_        | The api key when using auth.type 'API_KEY'                             | No       | N/A       | String                                        | myKey                       |
-| _auth.api-key-header_ | The header for the api key when using auth.type 'API_KEY'              | No       | X-API-KEY | String                                        | X-API-KEY                   |
-| _auth.client-id_      | The client identifier when using auth.type 'OAUTH2_CLIENT_CREDENTIALS' | No       | N/A       | String                                        | myId                        |
-| _auth.client-secret_  | The client secret when using auth.type 'OAUTH2_CLIENT_CREDENTIALS'     | No       | N/A       | String                                        | mySecret                    |
-| _auth.token-endpoint_ | The token endpoint when using auth.type 'OAUTH2_CLIENT_CREDENTIALS'    | No       | N/A       | HTTP and HTTPS urls                           | http://localhost:8000/token |
-| _auth.scope_          | The Oauth2 scope when using auth.type 'OAUTH2_CLIENT_CREDENTIALS'      | No       | N/A       | HTTP and HTTPS urls                           | http://localhost:8000/token |
-
-#### Retry properties
-
-| Property                  | Description                                                                                   | Required | Default | Supported values                 | Example |
-|:--------------------------|:----------------------------------------------------------------------------------------------|:---------|:--------|:---------------------------------|:--------|
-| _retries.enabled_           | Indicates if the http client should retry http requests when the server cannot be reached.    | No       | true    | Boolean value                    | true    |
-| _retries.max_               | Max number of retries the http client should do when retries.enabled = true                   | No       | 5       | Integer                          | 100     |
-| _retries.statuses-to-retry_ | Custom comma seperated list of http status codes that can trigger a retry in the http client. | No       | N/A     | Comma seperated list of Integers | 410,451 |
+The auth properties are only used with their `auth.type`: `auth.api-key` is required for `API_KEY`, and `auth.client-id`, `auth.client-secret` and `auth.token-endpoint` are required for `OAUTH2_CLIENT_CREDENTIALS`.
 
 When retries are enabled, the following statuses are always retried, regardless of the configured statuses-to-retry:
 
 - 429
 - 5xx (500 and above)
 
-#### Rate limit properties
-
-| Property           | Description                                                                                                                       | Required | Default | Supported values  | Example |
-|:-------------------|:----------------------------------------------------------------------------------------------------------------------------------|:---------|:--------|:------------------|:--------|
-| _rate-limit.enabled_ | Indicates if the http client should limit http requests when calling the server.                                                  | No       | false   | true or false     | false   |
-| _rate-limit.limit_   | Limit of requests per period, which is defined below, that the http client should do when `rate-limit.enabled = true`             | No       | 500     | Integer           | 100     |
-| _rate-limit.period_  | Period in which the limit of requests, which is defined above, can be reached by the http client when `rate-limit.enabled = true` | No       | PT1M    | ISO 8601 Duration | PT1H    |
-
-#### Timeout properties
-
-| Property                      | Description                                                                                                                                                  | Required | Default | Supported values           | Example |
-|:------------------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------|:---------|:--------|:---------------------------|:--------|
-| _timeouts.connect_            | Maximum time to establish the connection with the server.                                                                                                     | No       | PT30S   | Positive ISO 8601 Duration | PT10S   |
-| _timeouts.connection-request_ | Maximum time to wait for a free connection from the http client's connection pool.                                                                            | No       | PT1M    | Positive ISO 8601 Duration | PT30S   |
-| _timeouts.socket_             | Maximum time of inactivity while waiting for data from the server, e.g. for the response of a slow query. Raise it for endpoints that legitimately need longer. | No       | PT5M    | Positive ISO 8601 Duration | PT15M   |
-
-A request that exceeds one of these timeouts fails with an error and is retried like any other connection error when retries are enabled.
+A request that exceeds one of the timeouts fails with an error and is retried like any other connection error when retries are enabled.
 Without a timeout, a server that accepts the connection but never answers would block the pipeline indefinitely.
-
-#### Http headers
-
-| Property                  | Description                                                                                      | Required | Default | Supported values | Example |
-|:--------------------------|:-------------------------------------------------------------------------------------------------|:---------|:--------|:-----------------|:--------|
-| _http.headers.[].key/value_ | A list of custom http headers can be added. A key and value has to be provided for every header. | No       | N/A     | String           | role    |
 
 
 <details>

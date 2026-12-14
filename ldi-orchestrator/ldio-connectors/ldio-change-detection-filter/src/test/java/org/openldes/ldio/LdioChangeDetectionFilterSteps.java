@@ -1,6 +1,5 @@
 package org.openldes.ldio;
 
-import org.openldes.ldio.config.LdioChangeDetectionFilterAutoConfig;
 import org.openldes.ldio.pipeline.creation.LdioTransformerConfigurator;
 import org.openldes.ldio.pipeline.creation.LdioVaultTransformer;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
@@ -70,7 +69,7 @@ public class LdioChangeDetectionFilterSteps {
 			properties.put(PersistenceProperties.SQLITE_DIRECTORY, "target");
 		}
 		vault = new LdioVaultTransformer();
-		final LdioTransformerConfigurator configurator = new LdioChangeDetectionFilterAutoConfig.LdioChangeDetectionFilterConfigurator();
+		final LdioTransformerConfigurator configurator = new LdioChangeDetectionFilterConnector();
 		final ComponentProperties componentProperties = new ComponentProperties(PIPELINE_NAME, "Ldio:ChangeDetectionFilter", properties);
 		ldioChangeDetectionFilter = (LdioChangeDetectionFilter) link(configurator.configure(componentProperties), List.of(vault));
 	}

@@ -1,5 +1,6 @@
 package org.openldes.ldio.pipeline.creation;
 
+import org.openldes.ldio.connector.LdioConnectorRegistry;
 import org.openldes.ldio.pipeline.OrchestratorConfig;
 import org.openldes.ldio.pipeline.PipelineConfig;
 import org.openldes.ldio.pipeline.exception.LdiAdapterMissingException;
@@ -33,6 +34,8 @@ class PipelineCreatorServiceTest {
     private ConfigurableApplicationContext configurableApplicationContext;
     @Autowired
     private ApplicationEventPublisher eventPublisher;
+    @Autowired
+    private LdioConnectorRegistry connectorRegistry;
     private PipelineCreatorService pipelineCreatorService;
 
     private static PipelineConfig getPipelineConfig(ComponentDefinitionTO adapterTO, Map<String, String> inputConfig) {
@@ -43,7 +46,7 @@ class PipelineCreatorServiceTest {
 
     @BeforeEach
     void setUp() {
-        pipelineCreatorService = new PipelineCreatorService(orchestratorConfig, configurableApplicationContext, eventPublisher, null);
+        pipelineCreatorService = new PipelineCreatorService(orchestratorConfig, configurableApplicationContext, eventPublisher, null, connectorRegistry);
     }
 
     @Test

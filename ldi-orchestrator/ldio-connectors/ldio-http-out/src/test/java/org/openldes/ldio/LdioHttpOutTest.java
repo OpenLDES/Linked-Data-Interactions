@@ -1,7 +1,6 @@
 package org.openldes.ldio;
 
 import org.openldes.ldi.types.LdiOutput;
-import org.openldes.ldio.config.LdioHttpOutAutoConfig;
 import org.openldes.ldio.exceptions.HttpOutException;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
@@ -27,8 +26,8 @@ class LdioHttpOutTest {
 	private static final String PATH = "/collection";
 	private static final String ENDPOINT = "http://localhost:%d%s".formatted(PORT, PATH);
 
-	private final LdioHttpOutAutoConfig.LdioHttpOutConfigurator configurator =
-			new LdioHttpOutAutoConfig.LdioHttpOutConfigurator();
+	private final LdioHttpOutConnector configurator =
+			new LdioHttpOutConnector();
 	private Model model;
 
 	@BeforeEach
@@ -43,7 +42,7 @@ class LdioHttpOutTest {
 	void when_TargetAnswersSuccess_then_NoException() {
 		stubFor(post(PATH).willReturn(created()));
 
-		assertThatNoException().isThrownBy(() -> output(Map.of(LdioHttpOutAutoConfig.CONTINUE_ON_FAIL, "false")).accept(model));
+		assertThatNoException().isThrownBy(() -> output(Map.of(LdioHttpOutConnector.CONTINUE_ON_FAIL, "false")).accept(model));
 		verify(1, postRequestedFor(urlEqualTo(PATH)));
 	}
 
@@ -51,7 +50,7 @@ class LdioHttpOutTest {
 	void when_TargetAnswersServerErrorAfterRetries_and_ContinueOnFailFalse_then_HttpOutExceptionIsThrown() {
 		stubFor(post(PATH).willReturn(serverError().withBody("boom")));
 		final LdiOutput httpOut = output(Map.of(
-				LdioHttpOutAutoConfig.CONTINUE_ON_FAIL, "false",
+				LdioHttpOutConnector.CONTINUE_ON_FAIL, "false",
 				"retries.enabled", "true",
 				"retries.max", "2"));
 
@@ -67,7 +66,7 @@ class LdioHttpOutTest {
 	@ValueSource(ints = {400, 413})
 	void when_TargetAnswersClientError_and_ContinueOnFailFalse_then_HttpOutExceptionIsThrownWithoutRetry(int status) {
 		stubFor(post(PATH).willReturn(aResponse().withStatus(status)));
-		final LdiOutput httpOut = output(Map.of(LdioHttpOutAutoConfig.CONTINUE_ON_FAIL, "false"));
+		final LdiOutput httpOut = output(Map.of(LdioHttpOutConnector.CONTINUE_ON_FAIL, "false"));
 
 		assertThatThrownBy(() -> httpOut.accept(model))
 				.isInstanceOf(HttpOutException.class)
@@ -87,14 +86,14 @@ class LdioHttpOutTest {
 	@Test
 	void when_TargetAnswersError_and_ContinueOnFailTrue_then_FailureIsOnlyLogged() {
 		stubFor(post(PATH).willReturn(aResponse().withStatus(400)));
-		final LdiOutput httpOut = output(Map.of(LdioHttpOutAutoConfig.CONTINUE_ON_FAIL, "true"));
+		final LdiOutput httpOut = output(Map.of(LdioHttpOutConnector.CONTINUE_ON_FAIL, "true"));
 
 		assertThatNoException().isThrownBy(() -> httpOut.accept(model));
 	}
 
 	@Test
 	void when_ModelIsEmpty_then_NothingIsSent() {
-		final LdiOutput httpOut = output(Map.of(LdioHttpOutAutoConfig.CONTINUE_ON_FAIL, "false"));
+		final LdiOutput httpOut = output(Map.of(LdioHttpOutConnector.CONTINUE_ON_FAIL, "false"));
 
 		assertThatNoException().isThrownBy(() -> httpOut.accept(ModelFactory.createDefaultModel()));
 		verify(0, postRequestedFor(urlEqualTo(PATH)));
@@ -102,7 +101,7 @@ class LdioHttpOutTest {
 
 	private LdiOutput output(Map<String, String> extraConfig) {
 		final Map<String, String> config = new HashMap<>(extraConfig);
-		config.put(LdioHttpOutAutoConfig.ENDPOINT, ENDPOINT);
+		config.put(LdioHttpOutConnector.ENDPOINT, ENDPOINT);
 		config.putIfAbsent("retries.enabled", "false");
 		return (LdiOutput) configurator.configure(new ComponentProperties(PIPELINE_NAME, LdioHttpOut.NAME, config));
 	}

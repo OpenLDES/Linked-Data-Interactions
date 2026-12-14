@@ -1,0 +1,6 @@
+<!-- Generated from the @LdioConnector declaration of Ldio:KafkaOut (org.openldes.ldio.LdioKafkaOutConnector). Do not edit: change the annotation and run mvn verify -pl ldi-orchestrator/ldio-docs -Pgenerate-docs -->
+
+| Property            | Description                                                                                  | Required | Default | Example                          | Supported values                                                                     |
+|:--------------------|:---------------------------------------------------------------------------------------------|:---------|:--------|:---------------------------------|:-------------------------------------------------------------------------------------|
+| _topic_             | Name of the topic                                                                            | Yes      | N/A     | quickstart-events                | String                                                                               |
+| _key-property-path_ | Property path to extract the kafka key from the data model. Without it, messages have no key | No       | N/A     | <http://purl.org/dc/terms/title> | [ARQ property path](https://jena.apache.org/documentation/query/property_paths.html) |

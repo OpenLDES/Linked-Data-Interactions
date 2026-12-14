@@ -202,6 +202,14 @@ public class ComponentProperties {
 	}
 
 	private String removeCasing(String key) {
+		return normaliseKey(key);
+	}
+
+	/**
+	 * Normalises a property key the way keys are stored in {@link #getConfig()}: lower case, without {@code -} and
+	 * {@code _}. E.g. {@code rdf-writer.content-type} becomes {@code rdfwriter.contenttype}.
+	 */
+	public static String normaliseKey(String key) {
 		return key
 				.toLowerCase()
 				.replace("-", "")

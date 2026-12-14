@@ -58,7 +58,4 @@ prefix geoc: <https://opengis.net/def/function/geosparql/custom#>
 
 ## Config
 
-| Property | Description                                              | Required | Default | Example  | Supported values |
-|:---------|:---------------------------------------------------------|:---------|:--------|:---------|:-----------------|
-| _query_  | Path to content of SPARQL Query/content of SPARQL query. | Yes      | N/A     | query.rq | Path/String      |
-| _infer_  | Include original model in end result.                    | No       | false   | false    | true or false    |
+{% include ldio-generated/connectors/ldio-sparql-construct-transformer.md %}

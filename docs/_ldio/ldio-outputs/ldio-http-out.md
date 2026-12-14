@@ -12,10 +12,7 @@ The LDIO HTTP Out is a basic Http Client that will send the given Linked Data mo
 
 ## Config
 
-| Property         | Description                                                                                                  | Required | Default | Example                     | Supported values    |
-|:-----------------|:-------------------------------------------------------------------------------------------------------------|:---------|:--------|:----------------------------|:--------------------|
-| _endpoint_       | Target url.                                                                                                  | Yes      | N/A     | http://example.com/endpoint | HTTP and HTTPS urls |
-| _continueOnFail_ | Indicates if the pipeline continues when the target still answers with a non-2xx status after the retries. | No       | true    | false                       | true or false       |
+{% include ldio-generated/connectors/ldio-http-out.md %}
 
 ### Failed deliveries
 

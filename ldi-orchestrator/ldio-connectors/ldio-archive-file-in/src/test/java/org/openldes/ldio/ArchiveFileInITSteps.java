@@ -1,7 +1,6 @@
 package org.openldes.ldio;
 
 import org.openldes.ldi.services.ComponentExecutor;
-import org.openldes.ldio.config.LdioArchiveFileInAutoConfig;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -15,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.openldes.ldio.LdioArchiveFileIn.NAME;
-import static org.openldes.ldio.config.LdioArchiveFileInAutoConfig.ARCHIVE_ROOT_DIR_PROP;
+import static org.openldes.ldio.LdioArchiveFileInConnector.ARCHIVE_ROOT_DIR_PROP;
 import static org.apache.commons.io.FilenameUtils.separatorsToSystem;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -30,7 +29,7 @@ public class ArchiveFileInITSteps extends ArchiveFileInIT{
 		members = new ArrayList<>();
 		ComponentExecutor componentExecutor = linkedDataModel -> members.add(linkedDataModel);
 		var props = new ComponentProperties("pipeline", NAME, Map.of(ARCHIVE_ROOT_DIR_PROP, separatorsToSystem(archiveDir)));
-		var ldioInputConfigurator = new LdioArchiveFileInAutoConfig().ldiArchiveFileInConfigurator(ObservationRegistry.create());
+		var ldioInputConfigurator = new LdioArchiveFileInConnector(ObservationRegistry.create());
 		ldioInputConfigurator.configure(null, componentExecutor, applicationEventPublisher, props);
 	}
 

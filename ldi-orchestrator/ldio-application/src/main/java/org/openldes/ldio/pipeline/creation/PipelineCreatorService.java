@@ -4,6 +4,7 @@ import org.openldes.ldi.services.ComponentExecutor;
 import org.openldes.ldi.types.LdiAdapter;
 import org.openldes.ldi.types.LdiComponent;
 import org.openldes.ldi.types.LdiOutput;
+import org.openldes.ldio.connector.LdioConnectorRegistry;
 import org.openldes.ldio.pipeline.OrchestratorConfig;
 import org.openldes.ldio.pipeline.PipelineConfig;
 import org.openldes.ldio.pipeline.creation.events.InputCreatedEvent;
@@ -18,10 +19,10 @@ import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import org.openldes.ldio.pipeline.exception.InvalidComponentException;
 import org.openldes.ldio.pipeline.exception.InvalidPipelineNameException;
 import org.openldes.ldio.pipeline.exception.LdiAdapterMissingException;
+import org.openldes.ldio.pipeline.exception.PipelineValidationException;
 import io.micrometer.observation.ObservationRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolver;
 import org.springframework.context.ApplicationEventPublisher;
@@ -50,13 +51,17 @@ public class PipelineCreatorService {
     private final ApplicationEventPublisher eventPublisher;
     private final ObservationRegistry observationRegistry;
     private final DefaultListableBeanFactory beanFactory;
+    private final LdioConnectorRegistry connectorRegistry;
+    private final PipelineConfigValidator validator;
 
-    public PipelineCreatorService(OrchestratorConfig orchestratorConfig, ConfigurableApplicationContext configContext, ApplicationEventPublisher eventPublisher, ObservationRegistry observationRegistry) {
+    public PipelineCreatorService(OrchestratorConfig orchestratorConfig, ConfigurableApplicationContext configContext, ApplicationEventPublisher eventPublisher, ObservationRegistry observationRegistry, LdioConnectorRegistry connectorRegistry) {
         this.orchestratorName = orchestratorConfig.getName();
         this.configContext = configContext;
         this.eventPublisher = eventPublisher;
         this.observationRegistry = observationRegistry;
         this.beanFactory = (DefaultListableBeanFactory) configContext.getBeanFactory();
+        this.connectorRegistry = connectorRegistry;
+        this.validator = new PipelineConfigValidator(connectorRegistry);
     }
 
     /**
@@ -65,34 +70,34 @@ public class PipelineCreatorService {
      * @param config Definition of the pipeline
      * @throws InvalidComponentException    when no configurator could be found for the defined component name
      * @throws InvalidPipelineNameException when the pipeline name does not match RegEx {@link PipelineConfig#NAME_PATTERN}
+     * @throws PipelineValidationException  when the config does not match the components' {@code @LdioConnector} declarations
      * @throws LdiAdapterMissingException   when a ldi adapter is expected, but not configured
      */
     public void initialisePipeline(PipelineConfig config) {
-        try {
-            String pipeLineName = config.getName();
-            validateName(pipeLineName);
+        String pipeLineName = config.getName();
+        validateName(pipeLineName);
 
-            String inputName = config.getInput().getName();
-            LdioInputConfigurator configurator = (LdioInputConfigurator) configContext.getBean(inputName);
+        // Resolve placeholders and validate before any component is created, so components only see final values
+        resolvePropertyPlaceholders(config);
+        validator.validate(config);
 
-            LdiAdapter adapter = Optional.ofNullable(config.getInput().getAdapter())
-                    .map(this::getLdioAdapter)
-                    .orElse(null);
+        String inputName = config.getInput().getName();
+        LdioInputConfigurator configurator = connectorRegistry.configurator(pipeLineName, inputName, LdioInputConfigurator.class);
 
-            ComponentExecutor executor = componentExecutor(config);
+        LdiAdapter adapter = Optional.ofNullable(config.getInput().getAdapter())
+                .map(adapterDefinition -> getLdioAdapter(pipeLineName, adapterDefinition))
+                .orElse(null);
 
-            Map<String, String> inputConfig = new HashMap<>(config.getInput().getConfig().getConfig());
-            inputConfig.put(ORCHESTRATOR_NAME, orchestratorName);
-            verifyAdapter(config, configurator);
+        ComponentExecutor executor = componentExecutor(config);
 
-            resolvePropertyPlaceholders(config, inputConfig);
-            LdioInput ldiInput = configurator.configure(adapter, executor, eventPublisher, new ComponentProperties(pipeLineName, inputName, inputConfig));
+        Map<String, String> inputConfig = new HashMap<>(config.getInput().getConfig().getConfig());
+        inputConfig.put(ORCHESTRATOR_NAME, orchestratorName);
+        verifyAdapter(config, configurator);
 
-            registerBean(pipeLineName, ldiInput);
-            eventPublisher.publishEvent(new InputCreatedEvent(config.getName(), ldiInput));
-        } catch (NoSuchBeanDefinitionException e) {
-            throw new InvalidComponentException(config.getName(), e.getBeanName());
-        }
+        LdioInput ldiInput = configurator.configure(adapter, executor, eventPublisher, new ComponentProperties(pipeLineName, inputName, inputConfig));
+
+        registerBean(pipeLineName, ldiInput);
+        eventPublisher.publishEvent(new InputCreatedEvent(config.getName(), ldiInput));
     }
 
 	private static void verifyAdapter(PipelineConfig config, LdioInputConfigurator configurator) {
@@ -117,15 +122,16 @@ public class PipelineCreatorService {
     }
 
     private ComponentExecutor componentExecutor(final PipelineConfig pipelineConfig) {
+        String pipelineName = pipelineConfig.getName();
         List<LdioTransformer> ldioTransformers = pipelineConfig.getTransformers()
                 .stream()
-                .map(this::getLdioTransformer)
+                .map(transformer -> getLdioTransformer(pipelineName, transformer))
                 .toList();
 
         List<LdiOutput> ldiOutputs = pipelineConfig.getOutputs()
                 .stream()
-                .map(componentDefinition -> addPipelineNameIfMissingToComponentDefinition(componentDefinition, pipelineConfig.getName()))
-                .map(this::getLdioOutput)
+                .map(componentDefinition -> addPipelineNameIfMissingToComponentDefinition(componentDefinition, pipelineName))
+                .map(output -> getLdioOutput(pipelineName, output))
                 .toList();
 
         LdioSender ldioSender = new LdioSender(pipelineConfig.getName(), ldiOutputs);
@@ -147,30 +153,28 @@ public class PipelineCreatorService {
         return new ComponentExecutorImpl(ldioTransformerPipeline);
     }
 
-    private LdiAdapter getLdioAdapter(ComponentDefinition componentDefinition) {
+    private LdiAdapter getLdioAdapter(String pipelineName, ComponentDefinition componentDefinition) {
         boolean debug = componentDefinition.getConfig().getOptionalBoolean(DEBUG).orElse(false);
 
-        LdiAdapter adapter = (LdiAdapter) getLdiComponent(componentDefinition.getName(),
-                componentDefinition.getConfig());
+        LdiAdapter adapter = (LdiAdapter) getLdiComponent(pipelineName, componentDefinition);
 
         return debug ? new AdapterDebugger(adapter) : adapter;
     }
 
-    private LdioTransformer getLdioTransformer(ComponentDefinition componentDefinition) {
+    private LdioTransformer getLdioTransformer(String pipelineName, ComponentDefinition componentDefinition) {
         boolean debug = componentDefinition.getConfig().getOptionalBoolean(DEBUG).orElse(false);
 
-        LdioTransformer ldiTransformer = ((LdioTransformerConfigurator) configContext
-                .getBean(componentDefinition.getName()))
+        LdioTransformer ldiTransformer = connectorRegistry
+                .configurator(pipelineName, componentDefinition.getName(), LdioTransformerConfigurator.class)
                 .configure(componentDefinition.getConfig());
 
         return debug ? new TransformerDebugger(ldiTransformer) : ldiTransformer;
     }
 
-    private LdiOutput getLdioOutput(ComponentDefinition componentDefinition) {
+    private LdiOutput getLdioOutput(String pipelineName, ComponentDefinition componentDefinition) {
         boolean debug = componentDefinition.getConfig().getOptionalBoolean(DEBUG).orElse(false);
 
-        LdiOutput ldiOutput = (LdiOutput) getLdiComponent(componentDefinition.getName(),
-                componentDefinition.getConfig());
+        LdiOutput ldiOutput = (LdiOutput) getLdiComponent(pipelineName, componentDefinition);
 
 
         return debug ?
@@ -178,8 +182,10 @@ public class PipelineCreatorService {
                 new LdiOutputLogger(ldiOutput, observationRegistry);
     }
 
-    private LdiComponent getLdiComponent(String beanName, ComponentProperties config) {
-        return ((LdioConfigurator) configContext.getBean(beanName)).configure(config);
+    private LdiComponent getLdiComponent(String pipelineName, ComponentDefinition componentDefinition) {
+        return connectorRegistry
+                .configurator(pipelineName, componentDefinition.getName(), LdioConfigurator.class)
+                .configure(componentDefinition.getConfig());
     }
 
     private void registerBean(String pipelineName, Object bean) {
@@ -211,10 +217,9 @@ public class PipelineCreatorService {
         return input.replaceAll("[\n\r]", "_");
     }
 
-    private void resolvePropertyPlaceholders(PipelineConfig config, Map<String, String> inputConfig) {
+    private void resolvePropertyPlaceholders(PipelineConfig config) {
         var propertySourcesPlaceholderConfigurer = configContext.getBean(PropertySourcesPlaceholderConfigurer.class);
         var resolver = new PropertySourcesPlaceholdersResolver(propertySourcesPlaceholderConfigurer.getAppliedPropertySources());
-        resolvePropertyPlaceHolders(resolver, inputConfig);
         resolvePropertyPlaceHolders(resolver, config.getInput().getConfig());
         if (config.getInput().getAdapter() != null) resolvePropertyPlaceHolders(resolver, config.getInput().getAdapter().getConfig());
         config.getTransformers().forEach(map -> resolvePropertyPlaceHolders(resolver, map.getConfig().getConfig()));

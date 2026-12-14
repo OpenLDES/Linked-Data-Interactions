@@ -37,7 +37,7 @@ of members processed within that fragment.
 #### Exactly-once-filter
 
 To have the possibility to filter out already received members, the "exactly-once-filter" can be enabled in
-[configuration](#general-properties). The filter will check whether a member was already processed in other fragments.  
+[configuration](#ldes-client-properties). The filter will check whether a member was already processed in other fragments.  
 The IDs of all processed members will be remembered by the filter and when a duplicate member is processed, it will be
 filtered out before sending it to the output of the Client.
 
@@ -46,7 +46,7 @@ Note that this filter can not be enabled with version materialisation.
 #### Latest-state-filter
 
 When version materialisation is enabled, state objects that does not represent the latest state can be filter out by
-enabling the "latest-state-filter" in the [configuration](#version-materialisation-properties).
+enabling the "latest-state-filter" in the [configuration](#ldes-client-properties).
 
 Both the versionOf and the timestamp of the version object members will be remembered by the filter. When a new member
 with the same versionOf and a timestamp that is before or equal to the latest remembered timestamp, the member will be
@@ -86,15 +86,13 @@ CPU ([source](https://www.sqlite.org/faq.html#q19)).
 
 ## Config
 
-### General properties
+### LDES client properties
 
-| Property              | Description                                                                                                                                 | Required | Default     | Example                                   | Supported values                                                                                                        |
-|:----------------------|:--------------------------------------------------------------------------------------------------------------------------------------------|:---------|:------------|:------------------------------------------|:------------------------------------------------------------------------------------------------------------------------|
-| _urls_                | List of URLs of the LDES data sources                                                                                                       | Yes      | N/A         | http://localhost:8080/my-ldes             | HTTP and HTTPS URLs                                                                                                     |
-| _source-format_       | The 'Content-Type' that should be requested to the server                                                                                   | No       | text/turtle | application/n-quads                       | Any type supported by [Apache Jena](https://jena.apache.org/documentation/io/rdf-input.html#determining-the-rdf-syntax) |
-| _state_               | 'memory', 'sqlite' or 'postgres' to indicate how the state should be persisted                                                              | No       | memory      | sqlite                                    | 'memory', 'sqlite' or 'postgres'                                                                                        |
-| _keep-state_          | Indicates if the state should be persisted on shutdown (n/a for in memory states)                                                           | No       | false       | false                                     | true or false                                                                                                           |
-| _enable-exactly-once_ | Indicates whether a member must be sent exactly once or at least once                                                                       | No       | true        | true                                      | true or false                                                                                                           |
+{% include ldio-generated/groups/ldes-client.md %}
+
+### State persistence properties
+
+{% include ldio-generated/groups/state-persistence.md %}
 
 {: .note }
 The default `source-format` is `text/turtle`, as this RDF format supports relative URIs. However, if relative URIs are
@@ -105,28 +103,11 @@ formats are faster to parse.
 Setting the keep-state property to `true` makes it so that the state can not be deleted through the pipeline-management
 api
 
-### Version materialisation properties
-
-| Property                              | Description                                                                           | Required | Default                              | Example                              | Supported values |
-|:--------------------------------------|:--------------------------------------------------------------------------------------|:---------|:-------------------------------------|:-------------------------------------|:-----------------|
-| _materialisation.enabled_             | Indicates if the client should return state-objects (true) or version-objects (false) | No       | false                                | true                                 | true or false    |
-| _materialisation.enable-latest-state_ | Indicates whether all state or only the latest state must be sent                     | No       | true                                 | false                                | true or false    |
+{: .note }
+The `sqlite.directory` property only applies to the `sqlite` state, the `postgres` properties only to the `postgres`
+state.
 
 {% include ldio-core/http-requester.md %}
-
-### SQLite properties
-
-| Property           | Description                                   | Required | Default | Example      | Supported values |
-|:-------------------|:----------------------------------------------|:---------|:--------|:-------------|:-----------------|
-| _sqlite.directory_ | Directory wherein the `.db` file can be saved | No       | N/A     | /ldio/sqlite | String           |
-
-### Postgres properties
-
-| Property            | Description                                   | Required | Default | Example                                                        | Supported values |
-|:--------------------|:----------------------------------------------|:---------|:--------|:---------------------------------------------------------------|:-----------------|
-| _postgres.url_      | JDBC URL of the Postgres database             | No       | N/A     | jdbc:postgresql://test.postgres.database.azure.com:5432/sample | String           |
-| _postgres.username_ | Username used to connect to Postgres database | No       | N/A     | myUsername@test                                                | String           |
-| _postgres.password_ | Password used to connect to Postgres database | No       | N/A     | myPassword                                                     | String           |
 
 ### Configuration Examples
 

@@ -1,0 +1,5 @@
+<!-- Generated from the @LdioConnector declaration of Ldio:AmqpIn (org.openldes.ldio.LdioAmqpInConnector). Do not edit: change the annotation and run mvn verify -pl ldi-orchestrator/ldio-docs -Pgenerate-docs -->
+
+| Property       | Description                                                                                                        | Required | Default             | Example             | Supported values                                                                                                                |
+|:---------------|:-------------------------------------------------------------------------------------------------------------------|:---------|:--------------------|:--------------------|:--------------------------------------------------------------------------------------------------------------------------------|
+| _content-type_ | Content-type suggestion for received messages of the queue. A "contentType" header on the message takes precedence | No       | application/n-quads | application/n-quads | Any content type supported by [Apache Jena](https://jena.apache.org/documentation/io/rdf-input.html#determining-the-rdf-syntax) |
