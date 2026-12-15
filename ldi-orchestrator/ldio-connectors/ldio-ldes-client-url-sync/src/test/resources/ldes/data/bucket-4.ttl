@@ -1,0 +1,21 @@
+@prefix tree: <https://w3id.org/tree#> .
+@prefix ldes: <https://w3id.org/ldes#> .
+@prefix terms: <http://purl.org/dc/terms/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <http://schema.org/> .
+
+<http://localhost:10112/data/bucket-4.ttl>
+    a              tree:Node ;
+    terms:isPartOf <http://localhost:10112/data/ldes.ttl> .
+
+<http://localhost:10112/data/ldes.ttl>
+    tree:member <http://localhost:10112/data/items/4-1>, <http://localhost:10112/data/items/4-2> .
+
+<http://localhost:10112/data/items/4-1>
+    schema:name          "Member 1 of bucket 4" ;
+    prov:generatedAtTime "2026-12-04T00:00:00Z"^^xsd:dateTime .
+
+<http://localhost:10112/data/items/4-2>
+    schema:name          "Member 2 of bucket 4" ;
+    prov:generatedAtTime "2026-12-04T00:00:01Z"^^xsd:dateTime .

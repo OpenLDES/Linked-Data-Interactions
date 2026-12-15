@@ -219,6 +219,16 @@
             </dependencies>
         </profile>
         <profile>
+            <id>ldio-ldes-client-url-sync</id>
+            <dependencies>
+                <dependency>
+                    <groupId>org.openldes.ldio</groupId>
+                    <artifactId>ldio-ldes-client-url-sync</artifactId>
+                    <version>${project.version}</version>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
             <id>ldio-archive-file-in</id>
             <dependencies>
                 <dependency>

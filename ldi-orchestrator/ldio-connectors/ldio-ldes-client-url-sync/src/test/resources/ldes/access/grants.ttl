@@ -1,0 +1,23 @@
+@prefix tree: <https://w3id.org/tree#> .
+@prefix ldes: <https://w3id.org/ldes#> .
+@prefix terms: <http://purl.org/dc/terms/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# the access LDES has one fragment; it is mutable, so a client keeps polling it for new grants
+<http://localhost:10112/access/grants.ttl>
+    a              tree:Node ;
+    terms:isPartOf <http://localhost:10112/access/ldes.ttl> .
+
+<http://localhost:10112/access/ldes.ttl>
+    tree:member <http://localhost:10112/access/grants/1>, <http://localhost:10112/access/grants/2> .
+
+<http://localhost:10112/access/grants/1>
+    a                    ldes:EventStreamAdded ;
+    ldes:reference       <http://localhost:10112/data/bucket-1.ttl> ;
+    prov:generatedAtTime "2026-12-15T01:00:00Z"^^xsd:dateTime .
+
+<http://localhost:10112/access/grants/2>
+    a                    ldes:EventStreamAdded ;
+    ldes:reference       <http://localhost:10112/data/bucket-2.ttl> ;
+    prov:generatedAtTime "2026-12-15T02:00:00Z"^^xsd:dateTime .

@@ -1,0 +1,20 @@
+
+# grants access to buckets 3 and 4: appended to ldes/access/grants.ttl by the test
+@prefix tree: <https://w3id.org/tree#> .
+@prefix ldes: <https://w3id.org/ldes#> .
+@prefix terms: <http://purl.org/dc/terms/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<http://localhost:10112/access/ldes.ttl>
+    tree:member <http://localhost:10112/access/grants/3>, <http://localhost:10112/access/grants/4> .
+
+<http://localhost:10112/access/grants/3>
+    a                    ldes:EventStreamAdded ;
+    ldes:reference       <http://localhost:10112/data/bucket-3.ttl> ;
+    prov:generatedAtTime "2026-12-15T03:00:00Z"^^xsd:dateTime .
+
+<http://localhost:10112/access/grants/4>
+    a                    ldes:EventStreamAdded ;
+    ldes:reference       <http://localhost:10112/data/bucket-4.ttl> ;
+    prov:generatedAtTime "2026-12-15T04:00:00Z"^^xsd:dateTime .
