@@ -213,7 +213,9 @@ name.
   the exactly-once filter, their members are sent again.
 - **Waiting.** Without `await-new-urls`, the pipeline shuts down when no fragment is left to process, as before. With
   `await-new-urls: true`, the client waits for new URLs instead, with client status `COMPLETED`.
-- **Pausing.** Changes made while the pipeline is paused are applied when it resumes.
+- **Pausing.** A pause takes effect once the client has fetched its next member. A paused client applies changes when
+  it resumes. A client that is still waiting for a new member of a mutable fragment, keeps fetching and applies changes
+  until that member arrives.
 - **State.** With `state: sqlite` or `state: postgres`, the added and removed URLs are stored with the rest of the state.
   Once state exists, the configured `urls` are not read again on restart, so the `GET` endpoint shows the stored state,
   which can differ from the YAML. State that an older version of the client stored has no starting URLs: its fragments
