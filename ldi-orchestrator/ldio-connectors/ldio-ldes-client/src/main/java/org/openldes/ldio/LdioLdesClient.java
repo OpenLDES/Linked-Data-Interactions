@@ -25,6 +25,7 @@ public class LdioLdesClient extends LdioInput {
 
 	public static final String NAME = "Ldio:LdesClient";
 	public static final String LDIO_SHUTDOWN_THREAD_NAME = "ldio-ldes-client-shutdown";
+	private static final Duration AWAIT_NEW_URLS_POLL_INTERVAL = Duration.ofSeconds(1);
 
 	private final Logger log = LoggerFactory.getLogger(LdioLdesClient.class);
 
@@ -35,18 +36,34 @@ public class LdioLdesClient extends LdioInput {
 	private final boolean keepState;
 	private final String pipelineName;
 	private final ClientStatusConsumer clientStatusConsumer;
+	private final boolean awaitNewUrls;
+	private boolean awaiting = false;
 
 	public LdioLdesClient(ComponentExecutor componentExecutor,
 	                      LdioObserver ldioObserver,
 	                      MemberSupplier memberSupplier,
 	                      ApplicationEventPublisher applicationEventPublisher,
 	                      boolean keepState, ClientStatusConsumer clientStatusConsumer) {
+		this(componentExecutor, ldioObserver, memberSupplier, applicationEventPublisher, keepState, clientStatusConsumer, false);
+	}
+
+	/**
+	 * @param awaitNewUrls when <code>true</code>, the client waits for new urls instead of shutting down the pipeline
+	 *                     when the end of the LDES is reached
+	 */
+	public LdioLdesClient(ComponentExecutor componentExecutor,
+	                      LdioObserver ldioObserver,
+	                      MemberSupplier memberSupplier,
+	                      ApplicationEventPublisher applicationEventPublisher,
+	                      boolean keepState, ClientStatusConsumer clientStatusConsumer,
+	                      boolean awaitNewUrls) {
 		super(componentExecutor, null, ldioObserver, applicationEventPublisher);
 		this.pipelineName = ldioObserver.getPipelineName();
 		this.canGracefullyShutdownChecker = ldioObserver::hasProcessedAllData;
 		this.memberSupplier = memberSupplier;
 		this.keepState = keepState;
 		this.clientStatusConsumer = clientStatusConsumer;
+		this.awaitNewUrls = awaitNewUrls;
 	}
 
 	@Override
@@ -70,7 +87,7 @@ public class LdioLdesClient extends LdioInput {
 		try {
 			while (threadRunning) {
 				checkPause();
-				processModel(memberSupplier.get().getModel());
+				processNextMember();
 			}
 		} catch (EndOfLdesException e) {
 			log.info("SHUTTING DOWN pipeline {} because end of LDES has been reached", pipelineName);
@@ -84,6 +101,23 @@ public class LdioLdesClient extends LdioInput {
 			updateStatus(PipelineStatusTrigger.HALT, StatusChangeSource.AUTO);
 			clientStatusConsumer.accept(ClientStatus.ERROR);
 			log.error("LdesClientRunner FAILURE: {}", e.getMessage());
+		}
+	}
+
+	private synchronized void processNextMember() throws InterruptedException {
+		try {
+			processModel(memberSupplier.get().getModel());
+			awaiting = false;
+		} catch (EndOfLdesException e) {
+			if (!awaitNewUrls) {
+				throw e;
+			}
+			if (!awaiting) {
+				log.info("End of LDES reached for pipeline {}: waiting for new urls", pipelineName);
+				awaiting = true;
+			}
+			// wait releases the monitor, so the pipeline can be paused and resumed meanwhile
+			this.wait(AWAIT_NEW_URLS_POLL_INTERVAL.toMillis());
 		}
 	}
 

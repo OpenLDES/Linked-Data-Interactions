@@ -13,16 +13,37 @@ public class TreeNodeRecord {
 	private TreeNodeStatus treeNodeStatus;
 	private LocalDateTime earliestNextVisit;
 	private final List<String> memberIds;
+	private String origin;
 
 	public TreeNodeRecord(String treeNodeUrl) {
-		this(treeNodeUrl, TreeNodeStatus.NOT_VISITED, LocalDateTime.now(), new ArrayList<>());
+		this(treeNodeUrl, (String) null);
+	}
+
+	/**
+	 * @param treeNodeUrl the url of the TreeNode
+	 * @param origin      the starting url from which this TreeNode was discovered, or <code>null</code> if unknown
+	 */
+	public TreeNodeRecord(String treeNodeUrl, String origin) {
+		this(treeNodeUrl, TreeNodeStatus.NOT_VISITED, LocalDateTime.now(), new ArrayList<>(), origin);
 	}
 
 	public TreeNodeRecord(String treeNodeUrl, TreeNodeStatus treeNodeStatus, LocalDateTime earliestNextVisit, List<String> memberIds) {
+		this(treeNodeUrl, treeNodeStatus, earliestNextVisit, memberIds, null);
+	}
+
+	public TreeNodeRecord(String treeNodeUrl, TreeNodeStatus treeNodeStatus, LocalDateTime earliestNextVisit, List<String> memberIds, String origin) {
 		this.treeNodeUrl = treeNodeUrl;
 		this.treeNodeStatus = treeNodeStatus;
 		this.earliestNextVisit = earliestNextVisit;
 		this.memberIds = memberIds;
+		this.origin = origin;
+	}
+
+	/**
+	 * Creates a record for a starting url: a TreeNode that is its own origin
+	 */
+	public static TreeNodeRecord startingNode(String treeNodeUrl) {
+		return new TreeNodeRecord(treeNodeUrl, treeNodeUrl);
 	}
 
 	public String getTreeNodeUrl() {
@@ -51,6 +72,28 @@ public class TreeNodeRecord {
 	 */
 	public List<String> getMemberIds() {
 		return memberIds;
+	}
+
+	/**
+	 * @return the starting url from which this TreeNode was discovered, or <code>null</code> when it is unknown,
+	 * e.g. for state persisted by an older version of the client
+	 */
+	public String getOrigin() {
+		return origin;
+	}
+
+	/**
+	 * @return <code>true</code> if this TreeNode is a starting url, i.e. it is its own origin
+	 */
+	public boolean isStartingNode() {
+		return treeNodeUrl.equals(origin);
+	}
+
+	/**
+	 * Makes this TreeNode a starting url. TreeNodes discovered from now on through its relations get it as origin.
+	 */
+	public void markAsStartingNode() {
+		this.origin = treeNodeUrl;
 	}
 
 	/**
@@ -93,6 +136,24 @@ public class TreeNodeRecord {
 	public void markImmutableWithoutUnprocessedMembers() {
 		memberIds.clear();
 		treeNodeStatus = TreeNodeStatus.IMMUTABLE_WITHOUT_UNPROCESSED_MEMBERS;
+	}
+
+	/**
+	 * Marks this TreeNode as removed: it is not fetched anymore, and relations pointing to it are not followed.
+	 * <br />
+	 * The list of members is cleared, the same way as in {@link #markImmutableWithoutUnprocessedMembers()}
+	 */
+	public void markRemoved() {
+		memberIds.clear();
+		treeNodeStatus = TreeNodeStatus.REMOVED;
+	}
+
+	/**
+	 * Makes a removed TreeNode processable again: it will be fetched as if it was never visited.
+	 */
+	public void markNotVisited() {
+		treeNodeStatus = TreeNodeStatus.NOT_VISITED;
+		earliestNextVisit = LocalDateTime.now();
 	}
 
 	@Override

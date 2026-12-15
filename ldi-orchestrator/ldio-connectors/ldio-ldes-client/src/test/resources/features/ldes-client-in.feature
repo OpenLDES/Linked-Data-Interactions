@@ -55,3 +55,101 @@ Feature: LdesClientIntegrationTest
       | isExactlyOnceFilterEnabled | expectedMemberSize |
       | true                       | 4                  |
       | false                      | 8                  |
+
+  Scenario Outline: Adding and removing urls of a running LDES Client with <state> state
+    Given I want to follow the following LDES
+      | /buckets?bucket=a |
+    And The client state is stored in "<state>"
+    And I want to add the following properties
+      | dynamic-urls   | true |
+      | await-new-urls | true |
+    When I start an ldes-ldio-in component
+    Then All 2 members from the stream are passed to the pipeline
+    And The url "/buckets?bucket=a&page=2" is being polled
+    When I add the url "/buckets?bucket=b" to the running client
+    Then All 4 members from the stream are passed to the pipeline
+    When I remove the url "/buckets?bucket=a" from the running client
+    Then The url "/buckets?bucket=a&page=2" is not polled anymore
+    And The running client lists the following urls
+      | /buckets?bucket=a | REMOVED                               |
+      | /buckets?bucket=b | IMMUTABLE_WITHOUT_UNPROCESSED_MEMBERS |
+    When I add the url "/buckets?bucket=a" to the running client
+    Then The url "/buckets?bucket=a&page=2" is being polled
+
+    Examples:
+      | state    |
+      | memory   |
+      | sqlite   |
+      | postgres |
+
+  Scenario Outline: Added and removed urls survive a restart with <state> state
+    Given I want to follow the following LDES
+      | /buckets?bucket=a |
+    And The client state is stored in "<state>"
+    And I want to add the following properties
+      | dynamic-urls   | true |
+      | await-new-urls | true |
+      | keep-state     | true |
+    When I start an ldes-ldio-in component
+    Then All 2 members from the stream are passed to the pipeline
+    When I add the url "/buckets?bucket=b" to the running client
+    Then All 4 members from the stream are passed to the pipeline
+    When I remove the url "/buckets?bucket=a" from the running client
+    Then The url "/buckets?bucket=a&page=2" is not polled anymore
+    When I restart the ldes-ldio-in component
+    Then The running client lists the following urls
+      | /buckets?bucket=a | REMOVED                               |
+      | /buckets?bucket=b | IMMUTABLE_WITHOUT_UNPROCESSED_MEMBERS |
+    And The url "/buckets?bucket=a&page=2" is not polled anymore
+    And Still 0 members are passed to the pipeline after 3 seconds
+
+    Examples:
+      | state    |
+      | sqlite   |
+      | postgres |
+
+  Scenario: A url added while the LDES Client is halted is applied on resume
+    Given I want to follow the following LDES
+      | /buckets?bucket=b |
+    And I want to add the following properties
+      | dynamic-urls   | true |
+      | await-new-urls | true |
+    When I start an ldes-ldio-in component
+    Then All 2 members from the stream are passed to the pipeline
+    When I halt the running client
+    And I add the url "/buckets?bucket=c" to the running client
+    Then Still 2 members are passed to the pipeline after 3 seconds
+    When I resume the running client
+    Then All 3 members from the stream are passed to the pipeline
+
+  Scenario: The url endpoints reject invalid requests
+    Given I want to follow the following LDES
+      | /buckets?bucket=b |
+    And I want to add the following properties
+      | dynamic-urls   | true |
+      | await-new-urls | true |
+    When I start an ldes-ldio-in component
+    Then All 2 members from the stream are passed to the pipeline
+    When I post the url "/buckets?bucket=b" to the running client
+    Then The response status is 200
+    When I post the url "/does-not-exist" to the running client
+    Then The response status is 422
+    When I post the url "not a url" to the running client
+    Then The response status is 400
+    When I delete the url "/buckets?bucket=unknown" from the running client
+    Then The response status is 404
+    When I post the url "/buckets?bucket=c" to pipeline "unknown-pipeline"
+    Then The response status is 404
+    When I remove the url "/buckets?bucket=b" from the running client
+    And The running client lists the following urls
+      | /buckets?bucket=b | REMOVED |
+    And I delete the url "/buckets?bucket=b" from the running client
+    Then The response status is 200
+
+  Scenario: The url endpoints are not available without dynamic-urls
+    Given I want to follow the following LDES
+      | /buckets?bucket=b |
+    When I start an ldes-ldio-in component
+    Then All 2 members from the stream are passed to the pipeline
+    When I post the url "/buckets?bucket=c" to the running client
+    Then The response status is 404
