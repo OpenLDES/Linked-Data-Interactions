@@ -75,6 +75,28 @@ class LdioLdesClientTest {
 	}
 
 	@Test
+	void when_EndOfLdesException_And_AwaitNewUrls_KeepPipelineRunningUntilNewMembersArrive() {
+		final LdioLdesClient awaitingClient = new LdioLdesClient(componentExecutor, observer, supplier, eventPublisher,
+				false, clientStatusConsumer, true);
+		final var member = mock(ldes.client.treenodesupplier.domain.valueobject.SuppliedMember.class);
+		when(member.getModel()).thenReturn(org.apache.jena.rdf.model.ModelFactory.createDefaultModel());
+		when(supplier.get())
+				.thenThrow(EndOfLdesException.class)
+				.thenThrow(EndOfLdesException.class)
+				.thenReturn(member)
+				.thenThrow(EndOfLdesException.class);
+
+		when(observer.hasProcessedAllData()).thenReturn(true);
+
+		awaitingClient.start();
+
+		await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> verify(observer).increment());
+		await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> verify(supplier, atLeast(5)).get());
+		verify(eventPublisher, never()).publishEvent(new PipelineShutdownEvent(pipelineName));
+		awaitingClient.shutdown();
+	}
+
+	@Test
 	void when_RuntimeException_StopPipeline() {
 		when(observer.hasProcessedAllData()).thenReturn(true);
 		doThrow(RuntimeException.class).when(supplier).init();

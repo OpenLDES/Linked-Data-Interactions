@@ -10,40 +10,29 @@ import java.util.stream.Stream;
 
 public class InMemoryTreeNodeRecordRepository implements TreeNodeRecordRepository {
 
-	private List<TreeNodeRecord> notVisited = new ArrayList<>();
+	private Set<TreeNodeRecord> notVisited = new LinkedHashSet<>();
 	private PriorityQueue<TreeNodeRecord> mutableAndActive = new PriorityQueue<>(new TreeNodeRecordComparator());
 	private Set<TreeNodeRecord> immutable = new HashSet<>();
-	private final Set<TreeNodeRecord> almostImmutable = new HashSet<>();
+	private Set<TreeNodeRecord> almostImmutable = new HashSet<>();
+	private Set<TreeNodeRecord> removed = new HashSet<>();
 
+	/**
+	 * Stores the record in the collection that matches its status, and takes it out of every other collection,
+	 * so a record is always in exactly one collection
+	 */
 	public void saveTreeNodeRecord(TreeNodeRecord treeNodeRecord) {
-		switch (treeNodeRecord.getTreeNodeStatus()) {
-			case NOT_VISITED -> notVisited.add(treeNodeRecord);
-			case MUTABLE_AND_ACTIVE -> {
-				mutableAndActive.add(treeNodeRecord);
-				notVisited.remove(treeNodeRecord);
-			}
-			case IMMUTABLE_WITHOUT_UNPROCESSED_MEMBERS -> {
-				immutable.add(treeNodeRecord);
-				almostImmutable.remove(treeNodeRecord);
-			}
-            case IMMUTABLE_WITH_UNPROCESSED_MEMBERS -> {
-				almostImmutable.add(treeNodeRecord);
-				notVisited.remove(treeNodeRecord);
-            }
-        }
+		allCollections().forEach(treeNodeRecords -> treeNodeRecords.remove(treeNodeRecord));
+		collectionFor(treeNodeRecord.getTreeNodeStatus()).add(treeNodeRecord);
 	}
 
 	public boolean existsById(String treeNodeId) {
 		TreeNodeRecord treeNodeRecord = new TreeNodeRecord(treeNodeId);
-		return immutable.contains(treeNodeRecord) ||
-				Stream.of(notVisited, mutableAndActive)
-				.anyMatch(treeNodeRecords -> treeNodeRecords.contains(treeNodeRecord));
+		return allCollections().anyMatch(treeNodeRecords -> treeNodeRecords.contains(treeNodeRecord));
 	}
 
 	@Override
 	public boolean containsTreeNodeRecords() {
-		return Stream.of(notVisited, mutableAndActive, immutable)
-				.anyMatch(treeNodeRecords -> !treeNodeRecords.isEmpty());
+		return allCollections().anyMatch(treeNodeRecords -> !treeNodeRecords.isEmpty());
 	}
 
 	@Override
@@ -52,30 +41,64 @@ public class InMemoryTreeNodeRecordRepository implements TreeNodeRecordRepositor
 	}
 
 	public boolean existsByIdAndStatus(String treeNodeId, TreeNodeStatus treeNodeStatus) {
-		return switch (treeNodeStatus) {
-			case NOT_VISITED -> notVisited.contains(new TreeNodeRecord(treeNodeId));
-			case MUTABLE_AND_ACTIVE -> mutableAndActive.contains(new TreeNodeRecord(treeNodeId));
-			case IMMUTABLE_WITH_UNPROCESSED_MEMBERS -> almostImmutable.contains(new TreeNodeRecord(treeNodeId));
-			case IMMUTABLE_WITHOUT_UNPROCESSED_MEMBERS -> immutable.contains(new TreeNodeRecord(treeNodeId));
-		};
+		return collectionFor(treeNodeStatus).contains(new TreeNodeRecord(treeNodeId));
+	}
+
+	@Override
+	public Optional<TreeNodeRecord> getTreeNodeRecordById(String treeNodeId) {
+		return allRecords()
+				.filter(treeNodeRecord -> treeNodeRecord.getTreeNodeUrl().equals(treeNodeId))
+				.findFirst();
+	}
+
+	@Override
+	public List<TreeNodeRecord> getTreeNodeRecordsByOrigin(String origin) {
+		return allRecords()
+				.filter(treeNodeRecord -> Objects.equals(treeNodeRecord.getOrigin(), origin))
+				.toList();
+	}
+
+	@Override
+	public List<TreeNodeRecord> getStartingTreeNodeRecords() {
+		return allRecords()
+				.filter(TreeNodeRecord::isStartingNode)
+				.toList();
 	}
 
 	@Override
 	public void destroyState() {
-		notVisited = new ArrayList<>();
+		notVisited = new LinkedHashSet<>();
 		mutableAndActive = new PriorityQueue<>(new TreeNodeRecordComparator());
 		immutable = new HashSet<>();
+		almostImmutable = new HashSet<>();
+		removed = new HashSet<>();
 	}
 
+	/**
+	 * Returns the record without taking it out of the repository: the record stays where it is until it is saved again
+	 */
 	public Optional<TreeNodeRecord> getTreeNodeRecordWithStatusAndEarliestNextVisit(TreeNodeStatus treeNodeStatus) {
+		if (treeNodeStatus == TreeNodeStatus.MUTABLE_AND_ACTIVE) {
+			return Optional.ofNullable(mutableAndActive.peek());
+		}
+		return collectionFor(treeNodeStatus).stream().findFirst();
+	}
+
+	private Collection<TreeNodeRecord> collectionFor(TreeNodeStatus treeNodeStatus) {
 		return switch (treeNodeStatus) {
-			case NOT_VISITED -> notVisited.isEmpty() ? Optional.empty() : Optional.of(notVisited.get(0));
-			case MUTABLE_AND_ACTIVE ->
-				mutableAndActive.isEmpty() ? Optional.empty() : Optional.of(mutableAndActive.poll());
-			case IMMUTABLE_WITH_UNPROCESSED_MEMBERS
-					-> almostImmutable.isEmpty() ? Optional.empty() : almostImmutable.stream().findFirst();
-			case IMMUTABLE_WITHOUT_UNPROCESSED_MEMBERS
-					-> immutable.isEmpty() ? Optional.empty() : immutable.stream().findFirst();
+			case NOT_VISITED -> notVisited;
+			case MUTABLE_AND_ACTIVE -> mutableAndActive;
+			case IMMUTABLE_WITH_UNPROCESSED_MEMBERS -> almostImmutable;
+			case IMMUTABLE_WITHOUT_UNPROCESSED_MEMBERS -> immutable;
+			case REMOVED -> removed;
 		};
+	}
+
+	private Stream<Collection<TreeNodeRecord>> allCollections() {
+		return Stream.of(notVisited, mutableAndActive, almostImmutable, immutable, removed);
+	}
+
+	private Stream<TreeNodeRecord> allRecords() {
+		return allCollections().flatMap(Collection::stream);
 	}
 }

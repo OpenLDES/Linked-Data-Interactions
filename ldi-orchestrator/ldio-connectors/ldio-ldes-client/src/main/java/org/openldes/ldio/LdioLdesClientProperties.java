@@ -8,6 +8,8 @@ import org.apache.jena.riot.RDFLanguages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Duration;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Optional;
 
@@ -65,6 +67,40 @@ public class LdioLdesClientProperties {
 		return properties.getOptionalBoolean(USE_LATEST_STATE_FILTER).orElse(DEFAULT_USE_LATEST_STATE_FILTER);
 	}
 
+	/**
+	 * @return <code>true</code> if urls can be added to and removed from the running client through the admin API
+	 */
+	public boolean isDynamicUrlsEnabled() {
+		return properties.getOptionalBoolean(DYNAMIC_URLS).orElse(false);
+	}
+
+	/**
+	 * @return <code>true</code> if the client waits for new urls instead of shutting down the pipeline when no
+	 * fragment is left to process
+	 */
+	public boolean isAwaitNewUrlsEnabled() {
+		return properties.getOptionalBoolean(AWAIT_NEW_URLS).orElse(false);
+	}
+
+	/**
+	 * @return the maximum duration of the check that runs before a url is added to the running client
+	 */
+	public Duration getUrlCheckTimeout() {
+		final Duration timeout = properties.getOptionalProperty(URL_CHECK_TIMEOUT)
+				.map(value -> {
+					try {
+						return Duration.parse(value);
+					} catch (DateTimeParseException e) {
+						throw new InvalidConfigException("Invalid config for the property '%s': this must be a valid ISO 8601 duration, e.g. PT5S".formatted(URL_CHECK_TIMEOUT));
+					}
+				})
+				.orElse(DEFAULT_URL_CHECK_TIMEOUT);
+		if (timeout.isNegative() || timeout.isZero() || timeout.toMillis() > Integer.MAX_VALUE) {
+			throw new InvalidConfigException("Invalid config for the property '%s': the duration must be positive".formatted(URL_CHECK_TIMEOUT));
+		}
+		return timeout;
+	}
+
 	public ComponentProperties getProperties() {
 		return properties;
 	}
@@ -74,7 +110,17 @@ public class LdioLdesClientProperties {
 		warnWhenVersionMaterialisationIsNotEnabled(clientProps);
 		checkIfBothVersionMaterialisationAndExactlyOnceAreExplicitlyEnabled(clientProps);
 		warnIfExactlyOnceFilterMustBeDisabled(clientProps);
+		checkDynamicUrlsConfig(clientProps);
 		return clientProps;
+	}
+
+	private static void checkDynamicUrlsConfig(LdioLdesClientProperties clientProps) {
+		if (clientProps.isDynamicUrlsEnabled()) {
+			clientProps.getUrlCheckTimeout();
+		} else if (clientProps.isAwaitNewUrlsEnabled()) {
+			log.warn("'{}' is enabled without '{}': the pipeline of the LDES Client will wait for new urls, but none can be added",
+					AWAIT_NEW_URLS, DYNAMIC_URLS);
+		}
 	}
 
 	private static void warnWhenVersionMaterialisationIsNotEnabled(LdioLdesClientProperties clientProps) {

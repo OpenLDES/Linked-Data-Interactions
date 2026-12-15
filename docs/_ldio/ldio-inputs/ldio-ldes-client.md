@@ -105,6 +105,16 @@ formats are faster to parse.
 Setting the keep-state property to `true` makes it so that the state can not be deleted through the pipeline-management
 api
 
+### Dynamic URLs properties
+
+See [Adding and removing URLs at runtime](#adding-and-removing-urls-at-runtime).
+
+| Property            | Description                                                                                                                 | Required | Default | Example | Supported values                                                        |
+|:--------------------|:----------------------------------------------------------------------------------------------------------------------------|:---------|:--------|:--------|:------------------------------------------------------------------------|
+| _dynamic-urls_      | Enables the endpoints to list, add and remove URLs of the running client                                                   | No       | false   | true    | true or false                                                           |
+| _await-new-urls_    | When no fragment is left to process, the client waits for new URLs instead of shutting down the pipeline                   | No       | false   | true    | true or false                                                           |
+| _url-check-timeout_ | Maximum duration of the check that runs before a URL is added, redirects included. Also used as connect and socket timeout. | No       | PT5S    | PT10S   | Any positive [ISO 8601 duration](https://en.wikipedia.org/wiki/ISO_8601#Durations) |
+
 ### Version materialisation properties
 
 | Property                              | Description                                                                           | Required | Default                              | Example                              | Supported values |
@@ -163,6 +173,59 @@ api
         username: myUsername@test
         password: myPassword
 ```
+
+```yaml
+  input:
+    name: Ldio:LdesClient
+    config:
+      urls:
+        - https://example.org/ldes?bucket=2026-11
+      dynamic-urls: true
+      await-new-urls: true
+      url-check-timeout: PT5S
+```
+
+## Adding and removing URLs at runtime
+
+With `dynamic-urls: true`, URLs can be added to and removed from a running LDES Client, without restarting the
+pipeline. A typical use is an LDES with reference fragmentation, where a client reads only some buckets: it adds a
+bucket when it becomes available and removes it when it is no longer needed.
+
+The configured `urls` and the URLs added at runtime are the _starting URLs_ of the client. Every fragment that the client
+discovers through the relations of a fragment belongs to the same starting URL as that fragment.
+
+| Method   | Path                                                       | Description                                                                                                                                                                                                                                                                            |
+|:---------|:-----------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `GET`    | `/admin/api/v1/pipeline/{pipeline}/ldes-client/urls`       | Lists the starting URLs, each with the status of its fragment: `NOT_VISITED`, `MUTABLE_AND_ACTIVE`, `IMMUTABLE_WITH_UNPROCESSED_MEMBERS`, `IMMUTABLE_WITHOUT_UNPROCESSED_MEMBERS` or `REMOVED`.                                                                                       |
+| `POST`   | `/admin/api/v1/pipeline/{pipeline}/ldes-client/urls`       | Adds a starting URL. Body: `{"url": "https://example.org/ldes?bucket=2026-12"}`. The URL is resolved first, within `url-check-timeout`. Returns `202` with the resolved URL, `200` if it is already an active starting URL, `400` if it is not an absolute http(s) URL, and `422` if it does not resolve. |
+| `DELETE` | `/admin/api/v1/pipeline/{pipeline}/ldes-client/urls?url=…` | Removes a starting URL, given exactly as `GET` lists it (URL-encoded). Returns `202`, `200` if it was already removed, and `404` if it is not a starting URL.                                                                                                                         |
+
+All three endpoints return `404` when no running `Ldio:LdesClient` pipeline with `dynamic-urls: true` exists by that
+name.
+
+- **Adding.** The client fetches the new URL before its next fragment, also while it waits for a mutable fragment.
+  Adding a fragment that the client already discovered from another starting URL makes it a starting URL itself.
+- **Removing.** The starting URL, and every fragment discovered from it, are no longer fetched. For example, removing
+  `/ldes?bucket=x` also stops `/ldes?bucket=x&page=512` from being fetched. Their state is kept with status `REMOVED`, so
+  a relation from another fragment does not bring them back. Members that were already fetched are still sent to the
+  pipeline.
+- **Adding a removed URL again.** The URL and the fragments discovered from it are fetched again from the start. Without
+  the exactly-once filter, their members are sent again.
+- **Waiting.** Without `await-new-urls`, the pipeline shuts down when no fragment is left to process, as before. With
+  `await-new-urls: true`, the client waits for new URLs instead, with client status `COMPLETED`.
+- **Pausing.** A pause takes effect once the client has fetched its next member. A paused client applies changes when
+  it resumes. A client that is still waiting for a new member of a mutable fragment, keeps fetching and applies changes
+  until that member arrives.
+- **State.** With `state: sqlite` or `state: postgres`, the added and removed URLs are stored with the rest of the state.
+  Once state exists, the configured `urls` are not read again on restart, so the `GET` endpoint shows the stored state,
+  which can differ from the YAML. State that an older version of the client stored has no starting URLs: its fragments
+  cannot be listed or removed.
+
+The metrics `ldio_ldes_client_urls_added`, `ldio_ldes_client_urls_removed`, `ldio_ldes_client_urls_rejected` and
+`ldio_ldes_client_urls_active` count the URL changes per pipeline.
+
+{: .note }
+All starting URLs must belong to the same LDES. The client does not check this yet.
 
 ## Pausing the LDES Client
 

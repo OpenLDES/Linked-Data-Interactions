@@ -1,0 +1,17 @@
+@prefix tree:   <https://w3id.org/tree#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix schema: <http://schema.org/> .
+@prefix terms:  <http://purl.org/dc/terms/> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+
+<http://localhost:10101/buckets?bucket=c>
+    rdf:type       tree:Node ;
+    terms:isPartOf <http://localhost:10101/items> .
+
+<http://localhost:10101/items>
+    tree:member <http://localhost:10101/items/c1> .
+
+<http://localhost:10101/items/c1>
+    a                    schema:Person ;
+    schema:name          "Cas Bucket" ;
+    prov:generatedAtTime "2024-03-03T00:00:00.000Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .
