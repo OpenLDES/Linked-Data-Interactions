@@ -3,7 +3,6 @@ package org.openldes.ldio;
 import org.openldes.ldi.rdf.formatter.LdiRdfWriterProperties;
 import org.openldes.ldi.types.LdiOutput;
 import org.openldes.ldio.config.AmqpConfig;
-import org.openldes.ldio.config.LdioAmqpOutAutoConfig;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
@@ -42,7 +41,7 @@ public class AmqpOutIntegrationTestSteps {
     @And("I create an LdioAmqpOut component")
     public void iCreateAnLdioAmqpOutComponent() {
         ComponentProperties properties = new ComponentProperties("pipelineName", NAME, config);
-        ldioAmqpOut = (LdiOutput) new LdioAmqpOutAutoConfig().ldioConfigurator().configure(properties);
+        ldioAmqpOut = (LdiOutput) new LdioAmqpOutConnector().configure(properties);
     }
 
     @And("^I create a model with (.*) and (.*)")

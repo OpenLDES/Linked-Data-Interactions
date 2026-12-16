@@ -16,8 +16,6 @@ the [RML documentation].
 ## Config
 
 
-| Property  | Description                                    | Required | Default | Example     | Supported values |
-|:----------|:-----------------------------------------------|:---------|:--------|:------------|:-----------------|
-| _mapping_ | Path to content of RML/content of RML mapping. | Yes      | N/A     | mapping.ttl | Path/String      |
+{% include ldio-generated/connectors/ldio-rml-adapter.md %}
 
 [RML documentation]: https://rml.io/specs/rml/

@@ -1,6 +1,7 @@
 package org.openldes.ldio.config;
 
 import org.openldes.ldi.types.LdiOutput;
+import org.openldes.ldio.LdioKafkaOutConnector;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
@@ -41,7 +42,7 @@ public class KafkaOutIntegrationTestSteps extends KafkaIntegrationTest  {
 	@And("I create an LdioKafkaOut component")
 	public void iCreateAnLdioKafkaOutComponent() {
 		ComponentProperties properties = new ComponentProperties("pipelineName", NAME, config);
-		ldioKafkaOut = (LdiOutput) new LdioKafkaOutAutoConfig().ldiKafkaOutConfigurator().configure(properties);
+		ldioKafkaOut = (LdiOutput) new LdioKafkaOutConnector().configure(properties);
 	}
 
 	@And("I create a model")

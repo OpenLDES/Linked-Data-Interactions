@@ -58,9 +58,7 @@ With `transform-to-rdf+wkt-enabled` set to `true` it becomes:
 
 ## Config
 
-| Property                     | Description                                                                          | Required | Default | Example | Supported values |
-|:-----------------------------|:-------------------------------------------------------------------------------------|:---------|:--------|:--------|:-----------------|
-| transform-to-rdf+wkt-enabled | Transform GeoJson to RDF+WKT format, defaults to false and the default format is WKT | No       | false   | false   | true/false       |
+{% include ldio-generated/connectors/ldio-geo-json-to-wkt-transformer.md %}
 
 [GeoJson]: https://geojson.org/
 

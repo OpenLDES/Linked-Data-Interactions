@@ -1,0 +1,6 @@
+<!-- Generated from the @LdioConnector declaration of Ldio:ArchiveFileIn (org.openldes.ldio.LdioArchiveFileInConnector). Do not edit: change the annotation and run mvn verify -pl ldi-orchestrator/ldio-docs -Pgenerate-docs -->
+
+| Property           | Description                                                                           | Required | Default | Example       | Supported values                                                                                                                 |
+|:-------------------|:--------------------------------------------------------------------------------------|:---------|:--------|:--------------|:---------------------------------------------------------------------------------------------------------------------------------|
+| _archive-root-dir_ | Root directory of the archive                                                         | Yes      | N/A     | /ldio/archive | String                                                                                                                           |
+| _source-format_    | RDF format of the files. Without it, the format is derived from each file's extension | No       | N/A     | N-QUADS       | Any language name supported by [Apache Jena](https://jena.apache.org/documentation/io/rdf-input.html#determining-the-rdf-syntax) |

@@ -12,14 +12,7 @@ The HTTP SPARQL Out component can be used to write data to a SPARQL host, with V
 
 ## Config
 
-| Property                     | Description                                                                                                                                 | Required | Default | Example                                  | Supported values |
-|:-----------------------------|:--------------------------------------------------------------------------------------------------------------------------------------------|:---------|:--------|:-----------------------------------------|:-----------------|
-| _endpoint_                   | The url of the sparql host                                                                                                                  | Yes      | N/A     | http://localhost:8890/sparql             | URL              |
-| _graph_                      | The graph whereto must be written                                                                                                           | No       | N/A     | http://example.graph.com                 | String           |
-| _skolemisation.skolemDomain_ | If the skolem domain is set, skolemisation will be triggered before the triples are written to the sparql host                              | No       | N/A     | http://example.org                       | Any valid IRI    |
-| _replacement.enabled_        | Whether the old nodes must be replaced by the new ones                                                                                      | No       | true    | false                                    | Boolean value    |
-| _replacement.depth_          | How deep the default delete query must delete nested nodes from the existing subject, will be ignored if `replacement.deleteFunction`is set | No       | 10      | 15                                       | Integer          |
-| _replacement.deleteFunction_ | If this property is set, then the default delete function will be overridden with this delete function                                      | No       | N/A     | `DELETE { ?s ?p ?o}  WHERE { ?s ?p ?o }` | String           |
+{% include ldio-generated/connectors/ldio-http-sparql-out.md %}
 
 {% include ldio-core/http-requester.md %}
 

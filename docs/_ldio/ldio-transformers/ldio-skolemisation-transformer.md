@@ -59,9 +59,7 @@ This is a simple example, but it illustrates the basic process of Skolemisation 
 
 ## Config
 
-| Property       | Description          | Required | Default | Example            | Supported values |
-|----------------|----------------------|----------|---------|--------------------|------------------|
-| _skolemDomain_ | Skolemisation domain | true     | N/A     | http://example.com | Any valid URI    |
+{% include ldio-generated/connectors/ldio-skolemisation-transformer.md %}
 
 ### Configuration
 

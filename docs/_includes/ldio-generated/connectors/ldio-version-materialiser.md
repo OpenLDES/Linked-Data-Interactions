@@ -1,0 +1,6 @@
+<!-- Generated from the @LdioConnector declaration of Ldio:VersionMaterialiser (org.openldes.ldio.LdioVersionMaterialiserConnector). Do not edit: change the annotation and run mvn verify -pl ldi-orchestrator/ldio-docs -Pgenerate-docs -->
+
+| Property              | Description                                                                                                        | Required | Default                              | Example                              | Supported values |
+|:----------------------|:-------------------------------------------------------------------------------------------------------------------|:---------|:-------------------------------------|:-------------------------------------|:-----------------|
+| _versionOf-property_  | Property that points to the versionOfPath.                                                                         | No       | http://purl.org/dc/terms/isVersionOf | http://purl.org/dc/terms/isVersionOf | Absolute URI     |
+| _restrict-to-members_ | Only returns the statements of the node containing the versionOf property, including potential nested blank nodes. | No       | false                                | false                                | true or false    |

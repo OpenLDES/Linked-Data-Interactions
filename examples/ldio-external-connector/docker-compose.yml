@@ -1,0 +1,36 @@
+# Runs LDIO, built from this repository, with an external connector mounted on /ldio/plugins.
+#
+#   mvn install -DskipTests      (in the repository root, first)
+#   docker compose up --build
+#
+# Then POST RDF to http://localhost:${LDIO_PORT:-8080}/example (see README.md).
+services:
+
+  # Builds the connector jar into ./target/plugins. Remove this service if you build the jar yourself.
+  connector-build:
+    image: maven:3.9-amazoncorretto-21
+    working_dir: /build
+    command: mvn -B -q package -Dldio.version=${LDIO_VERSION:-3.2.4-SNAPSHOT}
+    volumes:
+      - ./:/build
+      # Reuses your local Maven repository (also needed to resolve a locally built ldio-common SNAPSHOT)
+      - ${MAVEN_REPOSITORY:-~/.m2/repository}:/root/.m2/repository
+
+  # LDIO built from this checkout, so it matches the ldio-common the connector is compiled against (@LdioConnector
+  # needs a version that supports it). The Dockerfile copies the jars from the Maven build, so run
+  # `mvn install -DskipTests` in the repository root first, and `docker compose up --build` after rebuilding.
+  ldio:
+    image: ldi-orchestrator:local
+    build:
+      context: ../..
+      dockerfile: .github/ldio.Dockerfile
+    depends_on:
+      connector-build:
+        condition: service_completed_successfully
+    ports:
+      - "${LDIO_PORT:-8080}:8080"
+    volumes:
+      - ./config/ldio.yml:/ldio/application.yml:ro
+      - ./config/pipelines:/ldio/pipelines:ro
+      # Every jar in this folder is added to the LDIO classpath, next to the built-in connectors in /ldio/lib
+      - ./target/plugins:/ldio/plugins:ro

@@ -13,14 +13,7 @@ The response is converted to linked data and added to the incoming model.
 
 ## Config
 
-| Property                    | Description                                                                                                 | Required | Default | Supported values                 | Example                                             |
-|:----------------------------|:------------------------------------------------------------------------------------------------------------|:---------|:--------|:---------------------------------|:----------------------------------------------------|
-| _adapter.name_              | This transformer requires an [ldio-adapter](../ldio-adapters) to convert the responses to linked data.      | Yes      | N/A     | Paths of supported LDIO Adapters | Ldio:RdfAdapter                                     |
-| _adapter.config.xxx_        | Optional config that may be required by the adapter                                                         | No       | N/A     | Paths of supported LDIO Adapters | Ldio:RdfAdapter                                     |
-| _url-property-path_         | Path defining the url that needs to be selected on the model for the http request.                          | Yes      | N/A     | Valid property paths             | <http://example.org/url>                            |
-| _header-property-path_      | Path defining the headers that needs to be selected on the model for the http request.                      | No       | N/A     | Valid property paths             | <http://example.org/header>                         |
-| _body-property-path_        | Path defining the body that needs to be selected on the model to be added when a POST http request is used. | No       | N/A     | Valid property paths             | <http://example.org/meta>/<http://example.org/body> |
-| _http-method-property-path_ | Path defining the http method that needs to be selected on the model for the http request.                  | No       | GET     | GET or POST                      | GET                                                 |
+{% include ldio-generated/connectors/ldio-http-enricher.md %}
 
 {% include ldio-core/http-requester.md %}
 

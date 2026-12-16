@@ -1,7 +1,6 @@
 package org.openldes.ldio;
 
 import org.openldes.ldi.types.LdiOutput;
-import org.openldes.ldio.config.LdioFileOutAutoConfig;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
@@ -17,8 +16,8 @@ import java.io.IOException;
 import java.util.Map;
 
 import static org.openldes.ldio.LdioFileOut.NAME;
-import static org.openldes.ldio.config.LdioFileOutAutoConfig.ARCHIVE_ROOT_DIR_PROP;
-import static org.openldes.ldio.config.LdioFileOutAutoConfig.TIMESTAMP_PATH_PROP;
+import static org.openldes.ldio.LdioFileOutConnector.ARCHIVE_ROOT_DIR_PROP;
+import static org.openldes.ldio.LdioFileOutConnector.TIMESTAMP_PATH_PROP;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class FileOutIntegrationTestSteps {
@@ -37,7 +36,7 @@ public class FileOutIntegrationTestSteps {
 	@And("I create a file-out-component with the archive-dir and timestampPath {string}")
 	public void iCreateAFileOutComponentWithArchiveDirAndTimestampPath(String path) {
 		var props = new ComponentProperties("pipeline", NAME, Map.of(ARCHIVE_ROOT_DIR_PROP, archiveRootDir, TIMESTAMP_PATH_PROP, path));
-		ldiFileOut = (LdiOutput) new LdioFileOutAutoConfig().ldiFileOutConfigurator().configure(props);
+		ldiFileOut = (LdiOutput) new LdioFileOutConnector().configure(props);
 	}
 
 	@And("I have a model defined in {string} containing this timestampPath")

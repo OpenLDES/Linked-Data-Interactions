@@ -3,7 +3,6 @@ package org.openldes.ldio;
 import org.openldes.ldi.services.ComponentExecutor;
 import org.openldes.ldi.types.LdiAdapter;
 import org.openldes.ldio.config.AmqpConfig;
-import org.openldes.ldio.config.LdioAmqpInAutoConfig;
 import org.openldes.ldio.config.LdioAmqpInRegistrator;
 import org.openldes.ldio.pipeline.OrchestratorConfig;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
@@ -77,7 +76,7 @@ public class AmqpInIntegrationTestSteps extends AmqpIntegrationTest {
 			adapterResult.add(content);
 			return Stream.of(toModel(content));
 		};
-		var ldioJmsInConfigurator = new LdioAmqpInAutoConfig().ldioConfigurator(ldioAmqpInRegistrator, null);
+		var ldioJmsInConfigurator = new LdioAmqpInConnector(ldioAmqpInRegistrator, null);
 		ldioInput = ldioJmsInConfigurator.configure(adapter, componentExecutor, applicationEventPublisher, properties);
 	}
 

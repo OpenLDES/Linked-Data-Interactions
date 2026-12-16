@@ -1,0 +1,16 @@
+# Built-in components (Ldio:*) and the external connector's components (Example:*) mixed in one pipeline.
+name: example
+description: "HTTP in -> external TagTransformer -> external TripleCountOut + built-in ConsoleOut"
+input:
+  name: Ldio:HttpIn
+  adapter:
+    name: Ldio:RdfAdapter
+transformers:
+  - name: Example:TagTransformer
+    config:
+      tag: external-connector
+outputs:
+  - name: Example:TripleCountOut
+    config:
+      label: from-plugins-folder
+  - name: Ldio:ConsoleOut

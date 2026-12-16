@@ -1,0 +1,7 @@
+<!-- Generated from the @LdioConnector declaration of Ldio:LdesClientConnector (org.openldes.ldio.LdioEdcLdesClientConnector). Do not edit: change the annotation and run mvn verify -pl ldi-orchestrator/ldio-docs -Pgenerate-docs -->
+
+| Property                 | Description                                                                                                  | Required | Default | Example                                                         | Supported values    |
+|:-------------------------|:-------------------------------------------------------------------------------------------------------------|:---------|:--------|:----------------------------------------------------------------|:--------------------|
+| _connector-transfer-url_ | The transfer url of the EDC connector which has to be called to start a transfer                             | Yes      | N/A     | http://consumer-connector:29193/management/v2/transferprocesses | HTTP and HTTPS urls |
+| _proxy-url-to-replace_   | Makes it possible to proxy a part of the url of the LDES. Indicates which part of the url should be replaced | No       | N/A     | http://ldes-behind-connectors.dev                               | String              |
+| _proxy-url-replacement_  | Makes it possible to proxy a part of the url of the LDES. Indicates the replacement url part                 | No       | N/A     | http://consumer-connector:29193                                 | String              |

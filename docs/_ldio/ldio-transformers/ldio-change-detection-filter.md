@@ -26,23 +26,8 @@ flowchart LR
 
 ## Config
 
-### General properties
+{% include ldio-generated/groups/state-persistence.md %}
 
-| Property     | Description                                                                       | Required | Default | Example | Supported values                 |
-|:-------------|:----------------------------------------------------------------------------------|:---------|:--------|:--------|:---------------------------------|
-| _state_      | 'memory', 'sqlite' or 'postgres' to indicate how the state should be persisted    | No       | memory  | sqlite  | 'memory', 'sqlite' or 'postgres' |
-| _keep-state_ | Indicates if the state should be persisted on shutdown (n/a for in memory states) | No       | false   | false   | true or false                    |
-
-### SQLite properties
-
-| Property           | Description                                   | Required | Default | Example      | Supported values |
-|:-------------------|:----------------------------------------------|:---------|:--------|:-------------|:-----------------|
-| _sqlite.directory_ | Directory wherein the `.db` file can be saved | No       | N/A     | /ldio/sqlite | String           |
-
-### Postgres properties
-
-| Property            | Description                                   | Required | Default | Example                                                        | Supported values |
-|:--------------------|:----------------------------------------------|:---------|:--------|:---------------------------------------------------------------|:-----------------|
-| _postgres.url_      | JDBC URL of the Postgres database             | No       | N/A     | jdbc:postgresql://test.postgres.database.azure.com:5432/sample | String           |
-| _postgres.username_ | Username used to connect to Postgres database | No       | N/A     | myUsername@test                                                | String           |
-| _postgres.password_ | Password used to connect to Postgres database | No       | N/A     | myPassword                                                     | String           |
+{: .note }
+The `sqlite.directory` property only applies to the `sqlite` state, the `postgres` properties only to the `postgres`
+state.

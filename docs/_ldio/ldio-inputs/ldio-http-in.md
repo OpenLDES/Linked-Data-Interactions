@@ -14,7 +14,7 @@ Data can be written to ``http://{hostname}:{port}/{pipeline name}``
 
 ## Config
 
-This component has no required config
+{% include ldio-generated/connectors/ldio-http-in.md %}
 
 ## Pausing
 

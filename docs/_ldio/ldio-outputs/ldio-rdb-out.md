@@ -27,11 +27,7 @@ future.
 
 ## Config
 
-| Property                         | Description                                                                             | Required | Default | Supported values | Example |
-|----------------------------------|-----------------------------------------------------------------------------------------|----------|---------|------------------|---------|
-| _table-name_                     | The name of the database table where the data will be stored                            | Yes      | N/A     | String           | sensor  |
-| _sparql-select-query_            | A SPARQL SELECT query to format the members into a tabular format                       | Yes      | N/A     | String           |         |
-| _ignore-duplicate-key-exception_ | Change the behaviour of the pipeline when you have a duplicate key constraint exception | No       | false   | Boolean value    | true    |
+{% include ldio-generated/connectors/ldio-ldio-rdb-out.md %}
 
 ## Configuration Example
 

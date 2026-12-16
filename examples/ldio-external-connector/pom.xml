@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        Example of an LDIO connector that lives outside the LDI repository.
+        It is NOT part of the LDI Maven build: build it on its own with `mvn package`.
+    -->
+    <groupId>com.example.ldio</groupId>
+    <artifactId>ldio-external-connector-example</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Must match the version of the LDIO image the connector is mounted into -->
+        <ldio.version>3.2.4-SNAPSHOT</ldio.version>
+    </properties>
+
+    <dependencies>
+        <!--
+            Everything LDIO already ships (ldio-common, ldi-api, Spring, Jena, SLF4J, ...) is 'provided':
+            it is on the LDIO classpath at runtime and must not be bundled into the connector jar,
+            otherwise it can clash with the versions LDIO itself uses.
+        -->
+        <dependency>
+            <groupId>org.openldes.ldi</groupId>
+            <artifactId>ldio-common</artifactId>
+            <version>${ldio.version}</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>${project.artifactId}</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
+                <configuration>
+                    <!-- Put the jar in its own folder, so the folder can be mounted as /ldio/plugins -->
+                    <outputDirectory>${project.build.directory}/plugins</outputDirectory>
+                </configuration>
+            </plugin>
+            <!--
+                A connector with third-party dependencies of its own should be packaged as a fat jar instead,
+                e.g. with the maven-assembly-plugin 'jar-with-dependencies' descriptor (as the built-in LDIO
+                connectors do). The 'provided' dependencies above are left out of it automatically.
+            -->
+        </plugins>
+    </build>
+</project>

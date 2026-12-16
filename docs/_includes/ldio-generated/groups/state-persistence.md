@@ -1,0 +1,10 @@
+<!-- Generated from the @LdioPropertyGroup state-persistence (org.openldes.ldio.connector.groups.StatePersistencePropertyGroup). Do not edit: change the annotation and run mvn verify -pl ldi-orchestrator/ldio-docs -Pgenerate-docs -->
+
+| Property            | Description                                                                       | Required | Default | Example                                                        | Supported values         |
+|:--------------------|:----------------------------------------------------------------------------------|:---------|:--------|:---------------------------------------------------------------|:-------------------------|
+| _state_             | How the state should be persisted                                                 | No       | memory  | sqlite                                                         | memory, sqlite, postgres |
+| _keep-state_        | Indicates if the state should be persisted on shutdown (n/a for in memory states) | No       | false   | false                                                          | true or false            |
+| _sqlite.directory_  | Directory wherein the `.db` file can be saved, with state: sqlite                 | No       | N/A     | /ldio/sqlite                                                   | String                   |
+| _postgres.url_      | JDBC URL of the Postgres database. Required with state: postgres                  | No       | N/A     | jdbc:postgresql://test.postgres.database.azure.com:5432/sample | String                   |
+| _postgres.username_ | Username used to connect to Postgres database. Required with state: postgres      | No       | N/A     | myUsername@test                                                | String                   |
+| _postgres.password_ | Password used to connect to Postgres database. Required with state: postgres      | No       | N/A     | myPassword                                                     | String                   |

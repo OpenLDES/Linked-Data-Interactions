@@ -1,0 +1,8 @@
+<!-- Generated from the @LdioPropertyGroup amqp-connection (org.openldes.ldio.config.AmqpConnectionPropertyGroup). Do not edit: change the annotation and run mvn verify -pl ldi-orchestrator/ldio-docs -Pgenerate-docs -->
+
+| Property     | Description                         | Required | Default | Example             | Supported values                                                                                                                                 |
+|:-------------|:------------------------------------|:---------|:--------|:--------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------|
+| _remote-url_ | URI to AMQP queue                   | Yes      | N/A     | amqp://server:61616 | In line with `amqp[s]://hostname:port[?option=value[&option2=value...]]` or `amqpws[s]://hostname:port[/path][?option=value[&option2=value...]]` |
+| _queue_      | Name of the queue                   | Yes      | N/A     | quickstart-events   | String                                                                                                                                           |
+| _username_   | Username used in authentication     | Yes      | N/A     | client              | String                                                                                                                                           |
+| _password_   | Password used in the authentication | Yes      | N/A     | secret              | String                                                                                                                                           |
