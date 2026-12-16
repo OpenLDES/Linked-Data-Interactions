@@ -92,7 +92,15 @@ public class PipelineConfigValidator {
 		config.keySet().stream()
 				.filter(key -> !isDeclared(descriptor, key))
 				.forEach(key -> log.warn("Pipeline \"{}\": {}: unknown property \"{}\" is ignored",
-						pipeline, componentName, key));
+						sanitiseForLog(pipeline), sanitiseForLog(componentName), sanitiseForLog(key)));
+	}
+
+	/**
+	 * Pipeline names and property keys can come from an HTTP request body: replace line breaks and tabs so they
+	 * cannot forge extra log lines.
+	 */
+	private static String sanitiseForLog(String value) {
+		return value == null ? null : value.replaceAll("[\n\r\t]", "_");
 	}
 
 	private static boolean isPresentAsList(Map<String, String> config, String key) {
