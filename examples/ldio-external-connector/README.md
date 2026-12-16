@@ -3,10 +3,14 @@
 A connector built **outside** the LDI repository, used by the standard LDIO image through a volume mount.
 See the [External Connectors](../../docs/_ldio/external-connectors.md) docs page for the explanation.
 
-| Component                | Type        | What it does                                            |
-|--------------------------|-------------|---------------------------------------------------------|
-| `Example:TagTransformer` | transformer | adds `<subject> ex:taggedBy "<tag>"` to every subject   |
-| `Example:TripleCountOut` | output      | logs the number of triples of every model               |
+| Component                | Type        | Properties                              | What it does                                          |
+|--------------------------|-------------|-----------------------------------------|-------------------------------------------------------|
+| `Example:TagTransformer` | transformer | `tag` (required)                        | adds `<subject> ex:taggedBy "<tag>"` to every subject |
+| `Example:TripleCountOut` | output      | `label` (optional, default `default`)   | logs the number of triples of every model             |
+
+Both are declared with `@LdioConnector` (`TagTransformerConnector`, `TripleCountOutConnector`), so LDIO checks their
+configuration when the pipeline is created: a missing `tag` fails the pipeline, the default `label` is filled in, and
+an unknown property is logged as a warning.
 
 The pipeline in `config/pipelines/example.yml` combines them with the built-in `Ldio:HttpIn`, `Ldio:RdfAdapter` and
 `Ldio:ConsoleOut`.
@@ -15,9 +19,9 @@ The pipeline in `config/pipelines/example.yml` combines them with the built-in `
 
 ```
 pom.xml                         standalone build, ldio-common as 'provided'
-src/main/java/...               the connector
+src/main/java/...               the components, plus one @LdioConnector configurator per component
 src/main/resources/META-INF/spring/
-  org.springframework.boot.autoconfigure.AutoConfiguration.imports   registers the connector with LDIO
+  org.springframework.boot.autoconfigure.AutoConfiguration.imports   lists the @LdioConnector classes for LDIO
 config/ldio.yml                 mounted as /ldio/application.yml
 config/pipelines/example.yml    the pipeline
 docker-compose.yml              builds the connector, runs LDIO with ./target/plugins mounted on /ldio/plugins
@@ -25,18 +29,25 @@ docker-compose.yml              builds the connector, runs LDIO with ./target/pl
 
 ## Run it
 
-1. Start it (from this folder):
+1. Build LDI (from the repository root). This installs the `ldio-common` the connector compiles against and produces
+   the jars the LDIO image is built from:
 
    ```shell
-   docker compose up
+   mvn install -DskipTests
    ```
 
-   The `connector-build` service builds the jar with Maven into `./target/plugins`, then LDIO
-   (`openldes/ldi-orchestrator`) starts. The compose file sets the LDIO start command so that `/ldio/plugins` is on
-   the classpath: images built from the current `.github/ldio.Dockerfile` do that by default, but older published
-   images only load `/ldio/lib`.
+2. Start it (from this folder):
 
-2. Send data:
+   ```shell
+   docker compose up --build
+   ```
+
+   The `connector-build` service builds the jar with Maven into `./target/plugins`. The `ldio` service builds an
+   `ldi-orchestrator:local` image from `.github/ldio.Dockerfile` and the jars of step 1, so LDIO runs the same version
+   as this checkout (a published `openldes/ldi-orchestrator` image may not support `@LdioConnector` yet). Use
+   `--build` again after rebuilding LDI.
+
+3. Send data:
 
    ```shell
    curl -X POST http://localhost:8080/example -H 'Content-Type: text/turtle' \
@@ -48,7 +59,7 @@ docker-compose.yml              builds the connector, runs LDIO with ./target/pl
 
 | Variable           | Default                | Purpose                                                |
 |--------------------|------------------------|--------------------------------------------------------|
-| `LDIO_VERSION`     | `3.2.4-SNAPSHOT`       | `ldio-common` version to compile against (match image) |
+| `LDIO_VERSION`     | `3.2.4-SNAPSHOT`       | `ldio-common` version to compile against (match the repository version) |
 | `LDIO_PORT`        | `8080`                 | host port                                              |
 | `MAVEN_REPOSITORY` | `~/.m2/repository`     | local Maven repository reused by the build container   |
 

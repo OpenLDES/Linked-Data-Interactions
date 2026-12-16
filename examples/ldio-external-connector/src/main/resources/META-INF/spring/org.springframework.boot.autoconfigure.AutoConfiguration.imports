@@ -1,1 +1,2 @@
-com.example.ldio.ExampleConnectorAutoConfig
+com.example.ldio.TagTransformerConnector
+com.example.ldio.TripleCountOutConnector

@@ -1,8 +1,9 @@
-# Runs the standard LDIO image with an external connector mounted on /ldio/plugins.
+# Runs LDIO, built from this repository, with an external connector mounted on /ldio/plugins.
 #
-#   docker compose up
+#   mvn install -DskipTests      (in the repository root, first)
+#   docker compose up --build
 #
-# Then POST RDF to http://localhost:${LDIO_PORT:-8080}/example (see README.md), or run ./validate.sh.
+# Then POST RDF to http://localhost:${LDIO_PORT:-8080}/example (see README.md).
 services:
 
   # Builds the connector jar into ./target/plugins. Remove this service if you build the jar yourself.
@@ -15,13 +16,14 @@ services:
       # Reuses your local Maven repository (also needed to resolve a locally built ldio-common SNAPSHOT)
       - ${MAVEN_REPOSITORY:-~/.m2/repository}:/root/.m2/repository
 
+  # LDIO built from this checkout, so it matches the ldio-common the connector is compiled against (@LdioConnector
+  # needs a version that supports it). The Dockerfile copies the jars from the Maven build, so run
+  # `mvn install -DskipTests` in the repository root first, and `docker compose up --build` after rebuilding.
   ldio:
-    image: openldes/ldi-orchestrator
-    # Forces /ldio/plugins onto the classpath next to /ldio/lib. .github/ldio.Dockerfile now does this by default,
-    # but published images until then only load /ldio/lib. Can be removed once such an image is used.
-    # (Setting LOADER_PATH as an environment variable does not work: the image's -Dloader.path takes precedence.)
-    command: ["java", "-cp", "ldio-application.jar", "-Dloader.path=lib/,plugins/", "-XX:-UseBASE64Intrinsics",
-              "org.springframework.boot.loader.PropertiesLauncher"]
+    image: ldi-orchestrator:local
+    build:
+      context: ../..
+      dockerfile: .github/ldio.Dockerfile
     depends_on:
       connector-build:
         condition: service_completed_successfully

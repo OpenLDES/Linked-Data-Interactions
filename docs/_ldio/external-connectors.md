@@ -16,9 +16,12 @@ A complete, runnable example (connector source, `docker-compose.yml` and a valid
 
 * At startup LDIO adds every jar in `/ldio/lib` (built-in connectors) **and** `/ldio/plugins` (external connectors) to
   its classpath.
-* Each connector registers a Spring bean whose **bean name is the component name** used in a pipeline, e.g.
-  `Example:TripleCountOut`. When a pipeline is created, LDIO looks up the configurator bean with that name and asks it
-  to build the component from the pipeline config.
+* Each connector is a configurator class annotated with `@LdioConnector`. The annotation makes it a Spring bean whose
+  **bean name is the component name** used in a pipeline, e.g. `Example:TripleCountOut`, and declares the
+  connector's properties.
+* When a pipeline is created, LDIO first checks the pipeline config against those declarations (missing required
+  properties and invalid values fail the pipeline, unknown properties are logged as a warning, defaults are filled
+  in), then looks up the configurator with that name and asks it to build the component.
 
 ## Writing a connector
 
@@ -38,40 +41,54 @@ Use the same version as the LDIO image you will run, and mark it `provided`: LDI
 
 ### 2. Implement the component
 
-| Component type | Implement                                         | Register a bean of type          |
-|----------------|---------------------------------------------------|----------------------------------|
-| Transformer    | extend `LdioTransformer` and call `next(model)`   | `LdioTransformerConfigurator`    |
-| Output         | implement `LdiOutput`                             | `LdioOutputConfigurator`         |
-| Adapter        | implement `LdiAdapter`                            | `LdioAdapterConfigurator`        |
-| Input          | extend `LdioInput`                                | `LdioInputConfigurator`*         |
+| Component type | Implement                                         | Annotated configurator implements | `type`                      |
+|----------------|---------------------------------------------------|-----------------------------------|-----------------------------|
+| Transformer    | extend `LdioTransformer` and call `next(model)`   | `LdioTransformerConfigurator`     | `ConnectorType.TRANSFORMER` |
+| Output         | implement `LdiOutput`                             | `LdioOutputConfigurator`          | `ConnectorType.OUTPUT`      |
+| Adapter        | implement `LdiAdapter`                            | `LdioAdapterConfigurator`         | `ConnectorType.ADAPTER`     |
+| Input          | extend `LdioInput`                                | `LdioInputConfigurator`*          | `ConnectorType.INPUT`       |
 
-\* `LdioInputConfigurator` has its own `configure(...)` signature; see the built-in inputs (e.g. `ldio-http-in`) for
-an example.
+\* `LdioInputConfigurator` has its own `configure(...)` signature, and inputs must also set `adapter`
+(`AdapterUsage.REQUIRED` or `AdapterUsage.NONE`); see the built-in inputs (e.g. `ldio-http-in`) for an example.
+
+Then declare the connector with `@LdioConnector` on its configurator:
 
 ````java
-@Configuration
-public class ExampleConnectorAutoConfig {
-	@Bean("Example:TripleCountOut")
-	public LdioOutputConfigurator tripleCountOut() {
-		return properties -> new TripleCountOut(properties.getOptionalProperty("label").orElse("default"));
+@LdioConnector(
+		name = "Example:TripleCountOut",
+		type = ConnectorType.OUTPUT,
+		description = "Logs how many triples each model contains.",
+		properties = @LdioProperty(name = "label", defaultValue = "default", example = "from-plugins-folder",
+				description = "Label added to every log line."))
+public class TripleCountOutConnector implements LdioOutputConfigurator {
+	@Override
+	public LdiComponent configure(ComponentProperties properties) {
+		// The declared default is applied before configure() is called.
+		return new TripleCountOut(properties.getProperty("label"));
 	}
 }
 ````
+
+Each `@LdioProperty` can set a `type` (`STRING` by default; also e.g. `BOOLEAN`, `INTEGER`, `DURATION`, `URI`, `ENUM`
+with `allowedValues`), `required`, `defaultValue`, `example` and `sensitive` (never shown in validation messages).
+Shared sets of properties can be reused with `propertyGroups`.
 
 {: .note }
 > Use your own prefix for component names (e.g. `Acme:MyOutput`), never `Ldio:`, to avoid clashing with built-in
 > components.
 
-### 3. Register the configuration
+### 3. Register the connectors
 
-List your `@Configuration` class in
+List your `@LdioConnector` classes, one per line, in
 `src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`:
 
 ````text
-com.example.ldio.ExampleConnectorAutoConfig
+com.example.ldio.TagTransformerConnector
+com.example.ldio.TripleCountOutConnector
 ````
 
-This lets LDIO find the connector in any package.
+This lets LDIO find the connectors in any package (only built-in connectors under `org.openldes.ldio` are found by
+component scanning).
 
 ### 4. Package it
 
