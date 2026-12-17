@@ -1,0 +1,22 @@
+@prefix ce: <https://w3id.org/cloudevents#> .
+@prefix generiek: <https://data.vlaanderen.be/ns/generiek#> .
+@prefix cf: <https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sf: <http://www.opengis.net/ont/sf#> .
+@prefix geo: <http://www.opengis.net/ont/geosparql#> .
+
+[] ce:id "2" ;
+   ce:type "org.example.thing.update.v1" ;
+   ce:time "2026-01-02T00:00:00.2+01:00"^^xsd:dateTime ;
+   ce:dataschema <https://example.org/schemas/thing.json> ;
+   ce:data "{}"^^rdf:JSON .
+[] generiek:lokaleIdentificator "1" ;
+   generiek:naamruimte "https://example.org/id/thing"^^xsd:anyURI ;
+   generiek:versieIdentificator "2026-01-02T00:00:00+01:00" ;
+   cf:attributen [ a cf:shape ;
+       cf:oudeWaarde
+         [ a sf:Point ; geo:asGML "<gml:Point srsName=\"https://www.opengis.net/def/crs/EPSG/0/31370\" xmlns:gml=\"http://www.opengis.net/gml/3.2\"><gml:pos>300.0 400.0</gml:pos></gml:Point>"^^geo:gmlLiteral ] ,
+         [ a sf:Point ; geo:asGML "<gml:Point srsName=\"https://www.opengis.net/def/crs/EPSG/0/31370\" xmlns:gml=\"http://www.opengis.net/gml/3.2\"><gml:pos>100.0 200.0</gml:pos></gml:Point>"^^geo:gmlLiteral ] ;
+       cf:nieuweWaarde
+         [ a sf:Point ; geo:asGML "<gml:Point srsName=\"https://www.opengis.net/def/crs/EPSG/0/31370\" xmlns:gml=\"http://www.opengis.net/gml/3.2\"><gml:pos>500.0 600.0</gml:pos></gml:Point>"^^geo:gmlLiteral ] ] .
