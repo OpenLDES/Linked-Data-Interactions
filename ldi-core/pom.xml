@@ -13,6 +13,7 @@
     <packaging>pom</packaging>
 
     <modules>
+        <module>ldi-common</module>
         <module>sparql-construct</module>
         <module>ldes-client</module>
         <module>version-object-creator</module>
@@ -23,9 +24,10 @@
         <module>request-executor</module>
         <module>rml-adapter</module>
         <module>json-to-ld-adapter</module>
+        <module>cloudevents</module>
+        <module>change-event-version-creator</module>
         <module>file-archiving</module>
         <module>repository-sink</module>
-        <module>ldi-common</module>
         <module>change-detection-filter</module>
         <module>ldi-infra-sql</module>
         <module>skolemisation-transformer</module>

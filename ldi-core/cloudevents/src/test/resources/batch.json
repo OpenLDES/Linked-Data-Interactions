@@ -1,0 +1,28 @@
+[
+  {
+    "specversion": "1.0",
+    "id": "1",
+    "source": "https://example.org/feed",
+    "type": "https://example.org/events/created",
+    "time": "2026-01-01T10:00:00Z",
+    "dataschema": "https://example.org/schemas/thing",
+    "data": {"thing": "https://example.org/things/1", "names": ["a", "b"], "count": 2}
+  },
+  {
+    "specversion": "1.0",
+    "id": "2",
+    "source": "https://example.org/feed",
+    "type": "https://example.org/events/removed",
+    "time": "2026-01-01T10:05:00Z",
+    "dataschema": "https://example.org/schemas/thing",
+    "data": null
+  },
+  {
+    "specversion": "1.0",
+    "id": "3",
+    "source": "https://example.org/feed",
+    "type": "https://example.org/events/created",
+    "time": "2026-01-01T10:10:00Z",
+    "data": {"thing": "https://example.org/things/3"}
+  }
+]
