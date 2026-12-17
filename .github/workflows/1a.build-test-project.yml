@@ -109,8 +109,14 @@ jobs:
           input: ./${{ matrix.image }}.tar
           format: sarif
           output: trivy-${{ matrix.image }}.sarif
+      # Trivy reports the image archive as a source location; don't fingerprint the binary.
+      - name: Remove scanned image archive
+        id: remove-archive
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: rm -- "./${IMAGE}.tar"
       - name: Upload Trivy scan results to GitHub Security tab
-        if: ${{ always() && steps.scan.outcome == 'success' && github.actor != 'dependabot[bot]' && !github.event.pull_request.head.repo.fork }}
+        if: ${{ always() && steps.scan.outcome == 'success' && steps.remove-archive.outcome == 'success' && github.actor != 'dependabot[bot]' && !github.event.pull_request.head.repo.fork }}
         timeout-minutes: 10
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
