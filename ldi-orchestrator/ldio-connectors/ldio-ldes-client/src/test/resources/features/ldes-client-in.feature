@@ -61,7 +61,7 @@ Feature: LdesClientIntegrationTest
       | /source-unavailable-at-start |
     And I configure this to be of RDF format "application/ld+json"
     And I want to add the following properties
-      | retries.max              | 0 |
+      | retries.max      | 1    |
       | retries.interval | PT1S |
     When I start an ldes-ldio-in component
     Then All 1 members from the stream are passed to the pipeline

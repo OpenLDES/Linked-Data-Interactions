@@ -37,6 +37,23 @@
     {
       "scenarioName": "Source unavailable at start",
       "requiredScenarioState": "Failed twice",
+      "newScenarioState": "Failed three times",
+      "request": {
+        "method": "GET",
+        "url": "/source-unavailable-at-start",
+        "headers": {
+          "Accept": {
+            "contains": "application/ld+json"
+          }
+        }
+      },
+      "response": {
+        "fault": "CONNECTION_RESET_BY_PEER"
+      }
+    },
+    {
+      "scenarioName": "Source unavailable at start",
+      "requiredScenarioState": "Failed three times",
       "newScenarioState": "Available",
       "request": {
         "method": "GET",
@@ -69,7 +86,7 @@
           "@context": [
             "https://gipod.api.vlaanderen.be/api/v1/context/gipod.jsonld"
           ],
-          "@id": "http://localhost:10101/page-without-relations",
+          "@id": "http://localhost:10101/source-unavailable-at-start",
           "@type": "Node",
           "viewOf": "https://private-api.gipod.beta-vlaanderen.be/api/v1/ldes/mobility-hindrances",
           "collectionInfo": {
