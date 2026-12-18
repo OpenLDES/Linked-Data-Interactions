@@ -95,6 +95,18 @@ CPU ([source](https://www.sqlite.org/faq.html#q19)).
 | _state_               | 'memory', 'sqlite' or 'postgres' to indicate how the state should be persisted                                                              | No       | memory      | sqlite                                    | 'memory', 'sqlite' or 'postgres'                                                                                        |
 | _keep-state_          | Indicates if the state should be persisted on shutdown (n/a for in memory states)                                                           | No       | false       | false                                     | true or false                                                                                                           |
 | _enable-exactly-once_ | Indicates whether a member must be sent exactly once or at least once                                                                       | No       | true        | true                                      | true or false                                                                                                           |
+| _retries.interval_ | Seconds to wait between retry bursts while the LDES source is unavailable, at start and during a run. Only used when _retries.enabled_ is true. The pipeline keeps running with status ERROR until the source answers | No | PT10S | PT30S | ISO 8601 duration, at least PT1S |
+
+<a id="retries"></a>
+{: .note }
+**Retries when the source is unavailable.** These settings work in two layers:
+
+- **Burst** (`retries.enabled`, `retries.max`, `retries.statuses-to-retry`, see the HTTP settings below): each request makes up to `retries.max` quick retries with exponential backoff. This is the burst configuration.
+- **Interval** (`retries.interval`, this table): if a burst still fails, the client sets status ERROR, waits `retries.interval`, and starts a new burst. This repeats until the source answers or the pipeline is stopped. It is the time between bursts, not the length of a burst.
+
+`retries.enabled` is the switch for both layers. When it is `false`, there are no bursts from the executor and no waiting: a source that is unavailable at start stops the pipeline, and a source error during a run halts it. `retries.interval` has no effect in that case.
+
+The status ERROR and the pipeline's continued running can be checked in the pipeline status. A waiting client can be told to retry immediately with `POST /admin/api/v1/pipeline/ldes-client/{pipeline}/resume`, which starts a new burst without waiting for the interval.
 
 {: .note }
 The default `source-format` is `text/turtle`, as this RDF format supports relative URIs. However, if relative URIs are

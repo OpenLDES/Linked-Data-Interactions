@@ -2,6 +2,7 @@ package org.openldes.ldio.config;
 
 import org.openldes.ldi.services.ComponentExecutor;
 import org.openldes.ldio.LdioLdesClientPropertyKeys;
+import org.openldes.ldio.management.status.ClientStatusController;
 import org.openldes.ldio.management.status.ClientStatusService;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -25,6 +26,7 @@ import static org.openldes.ldio.LdioLdesClient.NAME;
 import static org.openldes.ldio.LdioLdesClientPropertyKeys.URLS;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 public class LdioLdesClientITSteps extends LdesClientInIT {
@@ -33,7 +35,7 @@ public class LdioLdesClientITSteps extends LdesClientInIT {
 	private final ApplicationEventPublisher applicationEventPublisher = applicationEventPublisher();
 	private final Map<String, String> componentPropsMap = new HashMap<>();
 	private final List<Model> members = new ArrayList<>();
-	private final ClientStatusService statusService = mock(ClientStatusService.class);
+	private final ClientStatusService statusService = spy(new ClientStatusService());
 
 	@BeforeAll
 	public static void before_all() {
@@ -65,6 +67,16 @@ public class LdioLdesClientITSteps extends LdesClientInIT {
 		ldioInputConfigurator.configure(null, componentExecutor, applicationEventPublisher, props);
 	}
 
+	@When("I resume the LDES Client now")
+	public void iResumeTheLdesClientNow() {
+		assertEquals(202, new ClientStatusController(statusService).retryNow(pipelineName).getStatusCode().value());
+	}
+
+	@Then("All {int} members from the stream are passed to the pipeline within {int} seconds")
+	public void allMembersFromTheStreamArePassedToThePipelineWithin(int memberCount, int seconds) {
+		await().atMost(Duration.ofSeconds(seconds)).until(() -> members.size() == memberCount);
+	}
+
 	@Then("All {int} members from the stream are passed to the pipeline")
 	public void allMembersFromTheStreamArePassedToThePipeline(int memberCount) {
 		await().atMost(Duration.ofMinutes(2)).until(() -> members.size() == memberCount);
@@ -73,6 +85,11 @@ public class LdioLdesClientITSteps extends LdesClientInIT {
 	@And("I want to add the following properties")
 	public void iWantToConfigureTheFollowingProperties(Map<String, String> properties) {
 		this.componentPropsMap.putAll(properties);
+	}
+
+	@And("I expect the client status to have been set to ERROR")
+	public void iExpectTheClientStatusToHaveBeenSetToError() {
+		verify(statusService, atLeastOnce()).updateStatus(pipelineName, ClientStatus.ERROR);
 	}
 
 	@And("I expect {int} REPLICATING, {int} SYNCHRONISING and {int} COMPLETED updates")

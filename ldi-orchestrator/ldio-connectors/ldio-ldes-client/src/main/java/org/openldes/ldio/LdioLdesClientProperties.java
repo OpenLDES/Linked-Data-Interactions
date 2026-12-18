@@ -1,6 +1,7 @@
 package org.openldes.ldio;
 
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
+import org.openldes.ldio.requestexecutor.RequestExecutorProperties;
 import org.openldes.ldio.pipeline.exception.ConfigPropertyMissingException;
 import org.openldes.ldio.pipeline.exception.InvalidConfigException;
 import org.apache.jena.riot.Lang;
@@ -8,6 +9,8 @@ import org.apache.jena.riot.RDFLanguages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Duration;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,6 +22,7 @@ public class LdioLdesClientProperties {
 	public static final boolean DEFAULT_KEEP_STATE = false;
 	public static final boolean DEFAULT_USE_LATEST_STATE_FILTER = true;
 	public static final boolean DEFAULT_EXACTLY_ONCE_ENABLED = true;
+	public static final int DEFAULT_RETRY_INTERVAL_SECONDS = 10;
 	private final ComponentProperties properties;
 
 	private LdioLdesClientProperties(ComponentProperties properties) {
@@ -59,6 +63,32 @@ public class LdioLdesClientProperties {
 
 	public boolean isKeepStateEnabled() {
 		return properties.getOptionalBoolean(KEEP_STATE).orElse(DEFAULT_KEEP_STATE);
+	}
+
+	/**
+	 * Shared with the request executor: when false, a source error at start stops the pipeline and a source error
+	 * during a run halts it. When true, the client retries every retries.interval until the source answers.
+	 */
+	public boolean isRetriesEnabled() {
+		return properties.getOptionalBoolean(RequestExecutorProperties.RETRIES_ENABLED).orElse(true);
+	}
+
+	/**
+	 * ISO 8601 duration between retry bursts, e.g. PT10S. Defaults to 10 seconds and must be at least one second.
+	 */
+	public Duration getRetryInterval() {
+		final Duration interval;
+		try {
+			interval = properties.getOptionalProperty(RETRIES_INTERVAL)
+					.map(Duration::parse)
+					.orElse(Duration.ofSeconds(DEFAULT_RETRY_INTERVAL_SECONDS));
+		} catch (DateTimeParseException e) {
+			throw new InvalidConfigException(RETRIES_INTERVAL + " must be an ISO 8601 duration, e.g. PT10S");
+		}
+		if (interval.compareTo(Duration.ofSeconds(1)) < 0) {
+			throw new InvalidConfigException(RETRIES_INTERVAL + " must be at least PT1S");
+		}
+		return interval;
 	}
 
 	public boolean isLatestStateEnabled() {

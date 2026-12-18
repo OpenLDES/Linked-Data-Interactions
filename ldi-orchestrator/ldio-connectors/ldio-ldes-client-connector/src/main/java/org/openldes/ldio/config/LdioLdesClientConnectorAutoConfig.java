@@ -25,6 +25,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.function.Supplier;
+
 
 @SuppressWarnings("java:S6830")
 @Configuration
@@ -72,7 +74,7 @@ public class LdioLdesClientConnectorAutoConfig {
 			final var eventStreamPropertiesFetcher = new EventStreamPropertiesFetcher(edcRequestExecutor);
 			final var clientStatusConsumer = new ClientStatusConsumer(pipelineName, clientStatusService);
 			eventPublisher.publishEvent(new LdesClientConnectorApiCreatedEvent(pipelineName, new LdioLdesClientConnectorApi(transferService, tokenService)));
-			final MemberSupplier memberSupplier = new MemberSupplierFactory(
+			final Supplier<MemberSupplier> memberSupplier = () -> new MemberSupplierFactory(
 					ldioLdesClientProperties,
 					eventStreamPropertiesFetcher,
 					edcRequestExecutor,
@@ -82,7 +84,8 @@ public class LdioLdesClientConnectorAutoConfig {
 			final boolean keepState = ldioLdesClientProperties.isKeepStateEnabled();
 			final LdioObserver ldioObserver = LdioObserver.register(NAME, pipelineName, observationRegistry);
 			final var ldesClient = new LdioLdesClient(executor, ldioObserver, memberSupplier,
-					applicationEventPublisher, keepState, clientStatusConsumer);
+					applicationEventPublisher, keepState, clientStatusConsumer, ldioLdesClientProperties.getRetryInterval(), ldioLdesClientProperties.isRetriesEnabled());
+			clientStatusService.registerRetryAction(pipelineName, ldesClient::retryNow);
 			ldesClient.start();
 			return ldesClient;
 		}

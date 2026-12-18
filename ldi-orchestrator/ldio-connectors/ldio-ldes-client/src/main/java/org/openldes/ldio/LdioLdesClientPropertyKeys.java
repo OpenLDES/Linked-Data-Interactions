@@ -12,6 +12,7 @@ public class LdioLdesClientPropertyKeys {
 	public static final Lang DEFAULT_SOURCE_FORMAT = Lang.TURTLE;
 
 	public static final String USE_EXACTLY_ONCE_FILTER = "enable-exactly-once";
+	public static final String RETRIES_INTERVAL = "retries.interval";
 
 	// version materialisation properties
 	public static final String USE_VERSION_MATERIALISATION = "materialisation.enabled";

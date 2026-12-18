@@ -17,6 +17,8 @@ import ldes.client.eventstreamproperties.EventStreamPropertiesFetcher;
 import ldes.client.treenodesupplier.membersuppliers.MemberSupplier;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.util.function.Supplier;
+
 public class LdioLdesClientConfigurator implements LdioInputConfigurator {
 	private final ClientStatusService clientStatusService;
 	private final ObservationRegistry observationRegistry;
@@ -37,10 +39,11 @@ public class LdioLdesClientConfigurator implements LdioInputConfigurator {
 		final var requestExecutor = requestExecutorSupplier.getRequestExecutor(properties);
 		final EventStreamPropertiesFetcher eventStreamPropertiesFetcher = new EventStreamPropertiesFetcher(requestExecutor);
 		final var clientStatusConsumer = new ClientStatusConsumer(pipelineName, clientStatusService);
-		final MemberSupplier memberSupplier = new MemberSupplierFactory(ldioLdesClientProperties, eventStreamPropertiesFetcher, requestExecutor, clientStatusConsumer).getMemberSupplier();
+		final Supplier<MemberSupplier> memberSupplier = () -> new MemberSupplierFactory(ldioLdesClientProperties, eventStreamPropertiesFetcher, requestExecutor, clientStatusConsumer).getMemberSupplier();
 		final boolean keepState = ldioLdesClientProperties.isKeepStateEnabled();
 		final LdioObserver ldioObserver = LdioObserver.register(LdioLdesClient.NAME, pipelineName, observationRegistry);
-		final var ldesClient = new LdioLdesClient(componentExecutor, ldioObserver, memberSupplier, applicationEventPublisher, keepState, clientStatusConsumer);
+		final var ldesClient = new LdioLdesClient(componentExecutor, ldioObserver, memberSupplier, applicationEventPublisher, keepState, clientStatusConsumer, ldioLdesClientProperties.getRetryInterval(), ldioLdesClientProperties.isRetriesEnabled());
+		clientStatusService.registerRetryAction(pipelineName, ldesClient::retryNow);
 		ldesClient.start();
 		return ldesClient;
 	}

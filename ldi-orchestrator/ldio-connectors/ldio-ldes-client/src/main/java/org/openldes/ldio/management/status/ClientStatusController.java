@@ -10,6 +10,7 @@ import ldes.client.treenodesupplier.domain.valueobject.ClientStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,6 +34,18 @@ public class ClientStatusController {
 	@Operation(summary = "Get a list of all LDES Client statuses pipelines.")
 	public List<ClientStatusTo> getStatusses() {
 		return clientStatusService.getClientStatuses();
+	}
+
+	@PostMapping(path = "{pipeline}/resume")
+	@ApiResponse(responseCode = "202", description = "The LDES Client is retrying the source now")
+	@ApiResponse(responseCode = "404", description = "No LDES Client pipeline exists by that name", content = {
+			@Content(schema = @Schema()),
+	})
+	@Operation(summary = "Retry an LDES Client pipeline now, without waiting for the retry interval.")
+	public ResponseEntity<Void> retryNow(@PathVariable("pipeline") String pipeline) {
+		return clientStatusService.retryNow(pipeline)
+				? ResponseEntity.accepted().build()
+				: ResponseEntity.notFound().build();
 	}
 
 	@GetMapping(path = "{pipeline}", produces = MediaType.TEXT_PLAIN_VALUE)
