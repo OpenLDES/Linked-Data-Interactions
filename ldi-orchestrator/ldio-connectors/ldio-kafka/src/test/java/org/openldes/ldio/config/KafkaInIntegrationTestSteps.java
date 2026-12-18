@@ -6,6 +6,7 @@ import org.openldes.ldio.pipeline.OrchestratorConfig;
 import org.openldes.ldio.pipeline.PipelineConfig;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import org.openldes.ldio.pipeline.creation.LdioInput;
+import org.openldes.ldio.pipeline.status.PipelineStatus;
 import org.openldes.ldio.pipeline.status.PipelineStatusTrigger;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
@@ -50,17 +51,25 @@ public class KafkaInIntegrationTestSteps extends KafkaIntegrationTest {
 	private List<Model> componentExecutorResult;
 	private KafkaTemplate<String, String> kafkaProducer;
 	private LdioInput kafkaIn;
+	private int failuresRemaining;
 
 	@And("I prepare the result lists")
 	public void iPrepareTheResultLists() {
 		adapterResult = new ArrayList<>();
 		componentExecutorResult = new ArrayList<>();
+		failuresRemaining = 0;
 	}
 
 	@And("I start a listener with an LdioKafkaIn component")
 	public void iCreateAnLdioKafkaInComponent() {
 		ComponentProperties properties = new ComponentProperties("pipelineName", NAME, config);
-		final ComponentExecutor componentExecutor = linkedDataModel -> componentExecutorResult.add(linkedDataModel);
+		final ComponentExecutor componentExecutor = linkedDataModel -> {
+			if (failuresRemaining > 0) {
+				failuresRemaining--;
+				throw new IllegalStateException("simulated output failure");
+			}
+			componentExecutorResult.add(linkedDataModel);
+		};
 		final LdiAdapter adapter = content -> {
 			adapterResult.add(content);
 			return Stream.of(toModel(content));
@@ -142,6 +151,21 @@ public class KafkaInIntegrationTestSteps extends KafkaIntegrationTest {
 	@When("I unpause the pipeline")
 	public void unPauseInput() {
 		kafkaIn.updateStatus(PipelineStatusTrigger.RESUME);
+	}
+
+	@And("the component executor fails {int} times")
+	public void theComponentExecutorFails(int times) {
+		failuresRemaining = times;
+	}
+
+	@Then("The pipeline status will be {word}")
+	public void thePipelineStatusWillBe(String expectedStatus) {
+		await().untilAsserted(() -> assertEquals(PipelineStatus.valueOf(expectedStatus), kafkaIn.getStatus()));
+	}
+
+	@Then("Wait until the componentExecutor has been called {int} times")
+	public void waitUntilComponentExecutorCalled(int times) {
+		await().until(() -> componentExecutorResult.size() == times);
 	}
 
 }

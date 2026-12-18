@@ -40,3 +40,22 @@ Feature: KafkaInIntegrationTest
     Examples:
       | topic  | content-type        | content                                                                                       |
       | test   | application/n-quads | <https://example.com/hindrances/29797> <https://data.com/ns/mobiliteit#zone> 'my-zone-type' . |
+
+  Scenario Outline: A failing output halts the pipeline and the record is delivered after resume
+    Given I create a topic for my scenario: <topic>
+    And I prepare the result lists
+    And I create default config for LdioKafkaIn
+    And the component executor fails 1 times
+    And I start a listener with an LdioKafkaIn component
+    And I create a kafka producer
+    And I create a model from <content> and <content-type>
+    And I send the model to broker using the kafka producer
+    Then The pipeline status will be HALTED
+    And The componentExecutor will have been called 0 times
+    When I unpause the pipeline
+    Then Wait until the componentExecutor has been called 1 times
+    And The componentExecutor will have been called 1 times
+
+    Examples:
+      | topic      | content-type        | content                                                                                       |
+      | haltonfail | application/n-quads | <https://example.com/hindrances/29797> <https://data.com/ns/mobiliteit#zone> 'my-zone-type' . |
