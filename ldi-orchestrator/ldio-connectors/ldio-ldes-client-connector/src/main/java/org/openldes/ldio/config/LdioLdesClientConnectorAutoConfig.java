@@ -85,7 +85,6 @@ public class LdioLdesClientConnectorAutoConfig {
 			final LdioObserver ldioObserver = LdioObserver.register(NAME, pipelineName, observationRegistry);
 			final var ldesClient = new LdioLdesClient(executor, ldioObserver, memberSupplier,
 					applicationEventPublisher, keepState, clientStatusConsumer, ldioLdesClientProperties.getRetryInterval(), ldioLdesClientProperties.isRetriesEnabled());
-			clientStatusService.registerRetryAction(pipelineName, ldesClient::retryNow);
 			ldesClient.start();
 			return ldesClient;
 		}

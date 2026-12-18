@@ -32,10 +32,9 @@ public class LdioLdesClient extends LdioInput {
 	private final Duration retryInterval;
 	private final boolean retriesEnabled;
 	private final Object retryMonitor = new Object();
-	private boolean retryRequested = false;
-	private boolean threadRunning = true;
+	private volatile boolean threadRunning = true;
 	private final Supplier<Boolean> canGracefullyShutdownChecker;
-	private boolean paused = false;
+	private volatile boolean paused = false;
 	private final boolean keepState;
 	private final String pipelineName;
 	private final ClientStatusConsumer clientStatusConsumer;
@@ -105,35 +104,39 @@ public class LdioLdesClient extends LdioInput {
 		}
 	}
 
+	/**
+	 * Halts the pipeline and waits retryInterval, after which the client resumes the pipeline itself. Resuming the
+	 * pipeline through the pipeline resume endpoint ends the wait early.
+	 *
+	 * @return false when the pipeline was stopped while waiting
+	 */
 	private boolean sleepBeforeRetry() {
+		updateStatus(PipelineStatusTrigger.HALT, StatusChangeSource.AUTO);
 		synchronized (retryMonitor) {
 			try {
-				if (!retryRequested) {
+				if (paused && threadRunning) {
 					retryMonitor.wait(retryInterval.toMillis());
 				}
-				retryRequested = false;
-				return threadRunning;
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 				return false;
 			}
 		}
+		if (paused && threadRunning) {
+			updateStatus(PipelineStatusTrigger.RESUME, StatusChangeSource.AUTO);
+		}
+		return threadRunning;
 	}
 
-	/**
-	 * Ends the wait before the next retry early, so the source is tried again now. Has no effect while the client is
-	 * not waiting; in that case the next retry happens right after the failed attempt.
-	 */
-	public void retryNow() {
+	private void wakeUpRetryWait() {
 		synchronized (retryMonitor) {
-			retryRequested = true;
 			retryMonitor.notifyAll();
 		}
 	}
 
 	/**
-	 * Fetches and processes the next member. A source error does not halt the pipeline: the client reports ERROR,
-	 * waits retryInterval and tries again, so the pipeline stays RUNNING.
+	 * Fetches and processes the next member. On a source error the client reports ERROR, halts the pipeline, and
+	 * resumes it after retryInterval or as soon as it is resumed manually.
 	 */
 	private void fetchAndProcessNextMember() {
 		try {
@@ -150,7 +153,7 @@ public class LdioLdesClient extends LdioInput {
 		}
 	}
 
-	private synchronized void run() {
+	private void run() {
 		try {
 			while (threadRunning) {
 				checkPause();
@@ -186,9 +189,12 @@ public class LdioLdesClient extends LdioInput {
 	}
 
 	@Override
-	protected synchronized void resume() {
-		this.paused = false;
-		this.notifyAll();
+	protected void resume() {
+		synchronized (this) {
+			this.paused = false;
+			this.notifyAll();
+		}
+		wakeUpRetryWait();
 	}
 
 	@Override
@@ -206,7 +212,7 @@ public class LdioLdesClient extends LdioInput {
 
 	private void shutdownPipelineThread() {
 		threadRunning = false;
-		retryNow();
+		wakeUpRetryWait();
 		do {
 			try {
 				Thread.sleep(Duration.ofSeconds(1));

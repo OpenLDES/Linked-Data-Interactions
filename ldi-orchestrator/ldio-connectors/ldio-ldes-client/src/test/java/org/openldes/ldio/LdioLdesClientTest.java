@@ -1,12 +1,15 @@
 package org.openldes.ldio;
 
+import org.openldes.ldi.requestexecutor.exceptions.HttpRequestException;
 import org.openldes.ldi.services.ComponentExecutor;
 import org.openldes.ldio.management.status.ClientStatusConsumer;
 import org.openldes.ldio.pipeline.creation.LdioObserver;
 import org.openldes.ldio.pipeline.creation.events.PipelineShutdownEvent;
 import org.openldes.ldio.pipeline.status.PipelineStatus;
+import org.openldes.ldio.pipeline.status.PipelineStatusTrigger;
 import org.openldes.ldio.pipeline.status.StatusChangeSource;
 import org.openldes.ldio.pipeline.status.events.PipelineStatusEvent;
+import ldes.client.treenodesupplier.domain.valueobject.ClientStatus;
 import ldes.client.treenodesupplier.domain.valueobject.EndOfLdesException;
 import ldes.client.treenodesupplier.membersuppliers.MemberSupplier;
 import org.junit.jupiter.api.AfterEach;
@@ -86,5 +89,46 @@ class LdioLdesClientTest {
             verify(eventPublisher).publishEvent(new PipelineStatusEvent(pipelineName, PipelineStatus.HALTED, StatusChangeSource.MANUAL));
         });
 
+	}
+
+	@Test
+	void when_SourceUnavailable_HaltPipeline_And_RetryWhenResumedManually() {
+		when(observer.hasProcessedAllData()).thenReturn(true);
+		when(supplier.get())
+				.thenThrow(new HttpRequestException(new RuntimeException("source unavailable")))
+				.thenThrow(EndOfLdesException.class);
+		client = clientWithRetryInterval(Duration.ofSeconds(60));
+
+		client.start();
+
+		await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+				verify(eventPublisher).publishEvent(new PipelineStatusEvent(pipelineName, PipelineStatus.HALTED, StatusChangeSource.AUTO)));
+		verify(clientStatusConsumer).accept(ClientStatus.ERROR);
+
+		client.updateStatus(PipelineStatusTrigger.RESUME);
+
+		await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> verify(supplier, times(2)).get());
+	}
+
+	@Test
+	void when_SourceUnavailable_HaltPipeline_And_ResumeAutomaticallyAfterRetryInterval() {
+		when(observer.hasProcessedAllData()).thenReturn(true);
+		when(supplier.get())
+				.thenThrow(new HttpRequestException(new RuntimeException("source unavailable")))
+				.thenThrow(EndOfLdesException.class);
+		client = clientWithRetryInterval(Duration.ofSeconds(1));
+
+		client.start();
+
+		await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+			verify(eventPublisher).publishEvent(new PipelineStatusEvent(pipelineName, PipelineStatus.HALTED, StatusChangeSource.AUTO));
+			verify(eventPublisher).publishEvent(new PipelineStatusEvent(pipelineName, PipelineStatus.RUNNING, StatusChangeSource.AUTO));
+			verify(supplier, times(2)).get();
+		});
+	}
+
+	private LdioLdesClient clientWithRetryInterval(Duration retryInterval) {
+		return new LdioLdesClient(componentExecutor, observer, () -> supplier, eventPublisher, false,
+				clientStatusConsumer, retryInterval, true);
 	}
 }

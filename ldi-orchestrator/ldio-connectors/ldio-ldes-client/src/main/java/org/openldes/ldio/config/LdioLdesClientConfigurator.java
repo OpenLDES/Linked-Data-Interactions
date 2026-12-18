@@ -43,7 +43,6 @@ public class LdioLdesClientConfigurator implements LdioInputConfigurator {
 		final boolean keepState = ldioLdesClientProperties.isKeepStateEnabled();
 		final LdioObserver ldioObserver = LdioObserver.register(LdioLdesClient.NAME, pipelineName, observationRegistry);
 		final var ldesClient = new LdioLdesClient(componentExecutor, ldioObserver, memberSupplier, applicationEventPublisher, keepState, clientStatusConsumer, ldioLdesClientProperties.getRetryInterval(), ldioLdesClientProperties.isRetriesEnabled());
-		clientStatusService.registerRetryAction(pipelineName, ldesClient::retryNow);
 		ldesClient.start();
 		return ldesClient;
 	}

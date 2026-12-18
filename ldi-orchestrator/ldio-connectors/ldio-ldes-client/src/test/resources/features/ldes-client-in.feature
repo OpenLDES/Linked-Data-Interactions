@@ -66,14 +66,3 @@ Feature: LdesClientIntegrationTest
     When I start an ldes-ldio-in component
     Then All 1 members from the stream are passed to the pipeline
     And I expect the client status to have been set to ERROR
-
-  Scenario: Retrying an LDES Stream whose source is unavailable at start, on request
-    Given I want to follow the following LDES
-      | /source-resumed-early |
-    And I configure this to be of RDF format "application/ld+json"
-    And I want to add the following properties
-      | retries.max              | 0 |
-      | retries.interval | PT60S |
-    When I start an ldes-ldio-in component
-    And I resume the LDES Client now
-    Then All 1 members from the stream are passed to the pipeline within 20 seconds

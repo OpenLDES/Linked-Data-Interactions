@@ -2,7 +2,6 @@ package org.openldes.ldio.config;
 
 import org.openldes.ldi.services.ComponentExecutor;
 import org.openldes.ldio.LdioLdesClientPropertyKeys;
-import org.openldes.ldio.management.status.ClientStatusController;
 import org.openldes.ldio.management.status.ClientStatusService;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -26,7 +25,6 @@ import static org.openldes.ldio.LdioLdesClient.NAME;
 import static org.openldes.ldio.LdioLdesClientPropertyKeys.URLS;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static org.awaitility.Awaitility.await;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 public class LdioLdesClientITSteps extends LdesClientInIT {
@@ -65,16 +63,6 @@ public class LdioLdesClientITSteps extends LdesClientInIT {
 		var props = new ComponentProperties(pipelineName, NAME, componentPropsMap);
 		var ldioInputConfigurator = new LdioLdesClientAutoConfig().ldioConfigurator(statusService, null);
 		ldioInputConfigurator.configure(null, componentExecutor, applicationEventPublisher, props);
-	}
-
-	@When("I resume the LDES Client now")
-	public void iResumeTheLdesClientNow() {
-		assertEquals(202, new ClientStatusController(statusService).retryNow(pipelineName).getStatusCode().value());
-	}
-
-	@Then("All {int} members from the stream are passed to the pipeline within {int} seconds")
-	public void allMembersFromTheStreamArePassedToThePipelineWithin(int memberCount, int seconds) {
-		await().atMost(Duration.ofSeconds(seconds)).until(() -> members.size() == memberCount);
 	}
 
 	@Then("All {int} members from the stream are passed to the pipeline")
