@@ -33,7 +33,7 @@ public class LdioLdesClientITSteps extends LdesClientInIT {
 	private final ApplicationEventPublisher applicationEventPublisher = applicationEventPublisher();
 	private final Map<String, String> componentPropsMap = new HashMap<>();
 	private final List<Model> members = new ArrayList<>();
-	private final ClientStatusService statusService = mock(ClientStatusService.class);
+	private final ClientStatusService statusService = spy(new ClientStatusService());
 
 	@BeforeAll
 	public static void before_all() {
@@ -73,6 +73,11 @@ public class LdioLdesClientITSteps extends LdesClientInIT {
 	@And("I want to add the following properties")
 	public void iWantToConfigureTheFollowingProperties(Map<String, String> properties) {
 		this.componentPropsMap.putAll(properties);
+	}
+
+	@And("I expect the client status to have been set to ERROR")
+	public void iExpectTheClientStatusToHaveBeenSetToError() {
+		verify(statusService, atLeastOnce()).updateStatus(pipelineName, ClientStatus.ERROR);
 	}
 
 	@And("I expect {int} REPLICATING, {int} SYNCHRONISING and {int} COMPLETED updates")

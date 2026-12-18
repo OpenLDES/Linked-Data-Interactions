@@ -55,3 +55,14 @@ Feature: LdesClientIntegrationTest
       | isExactlyOnceFilterEnabled | expectedMemberSize |
       | true                       | 4                  |
       | false                      | 8                  |
+
+  Scenario: Reading an LDES Stream whose source is unavailable at start
+    Given I want to follow the following LDES
+      | /source-unavailable-at-start |
+    And I configure this to be of RDF format "application/ld+json"
+    And I want to add the following properties
+      | retries.max      | 1    |
+      | retries.interval | PT1S |
+    When I start an ldes-ldio-in component
+    Then All 1 members from the stream are passed to the pipeline
+    And I expect the client status to have been set to ERROR

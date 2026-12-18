@@ -16,8 +16,8 @@
 
 | Property                  | Description                                                                                   | Required | Default | Supported values                 | Example |
 |:--------------------------|:----------------------------------------------------------------------------------------------|:---------|:--------|:---------------------------------|:--------|
-| _retries.enabled_           | Indicates if the http client should retry http requests when the server cannot be reached.    | No       | true    | Boolean value                    | true    |
-| _retries.max_               | Max number of retries the http client should do when retries.enabled = true                   | No       | 5       | Integer                          | 100     |
+| _retries.enabled_           | Indicates if the http client should retry http requests when the server cannot be reached. For the LDES client it also controls whether the client keeps waiting and retrying while the source is unavailable (see [LDES client retries](#retries)). | No       | true    | Boolean value                    | true    |
+| _retries.max_               | Max number of quick retries per request when retries.enabled = true. One request with its quick retries is one burst. For the LDES client, a burst that still fails is followed by a wait of retries.interval before the next burst. | No       | 5       | Integer                          | 100     |
 | _retries.statuses-to-retry_ | Custom comma seperated list of http status codes that can trigger a retry in the http client. | No       | N/A     | Comma seperated list of Integers | 410,451 |
 
 When retries are enabled, the following statuses are always retried, regardless of the configured statuses-to-retry:
