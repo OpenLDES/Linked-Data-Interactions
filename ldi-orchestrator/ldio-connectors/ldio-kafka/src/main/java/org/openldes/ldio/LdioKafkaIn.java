@@ -5,10 +5,13 @@ import org.openldes.ldi.types.LdiAdapter;
 import org.openldes.ldio.auth.KafkaAuthStrategy;
 import org.openldes.ldio.auth.SaslSslPlainConfigProvider;
 import org.openldes.ldio.exceptions.SecurityProtocolNotSupportedException;
+import org.openldes.ldio.listener.HaltOnFailureErrorHandler;
 import org.openldes.ldio.listener.LdioKafkaInListener;
 import org.openldes.ldio.pipeline.creation.valueobjects.ComponentProperties;
 import org.openldes.ldio.pipeline.creation.LdioInput;
 import org.openldes.ldio.pipeline.creation.LdioObserver;
+import org.openldes.ldio.pipeline.status.PipelineStatusTrigger;
+import org.openldes.ldio.pipeline.status.StatusChangeSource;
 import org.apache.jena.riot.Lang;
 import org.apache.jena.riot.RDFLanguages;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -44,7 +47,10 @@ public class LdioKafkaIn extends LdioInput {
         final var consumerFactory = new DefaultKafkaConsumerFactory<>(getConsumerConfig(config));
         final ContainerProperties containerProps = new ContainerProperties(config.getProperty(TOPICS).split(","));
         containerProps.setMessageListener(listener);
+        containerProps.setAckMode(ContainerProperties.AckMode.RECORD);
         this.container = new KafkaMessageListenerContainer<>(consumerFactory, containerProps);
+        container.setCommonErrorHandler(new HaltOnFailureErrorHandler(
+                () -> updateStatus(PipelineStatusTrigger.HALT, StatusChangeSource.AUTO)));
         container.start();
         this.start();
     }
@@ -78,6 +84,7 @@ public class LdioKafkaIn extends LdioInput {
                 config.getOptionalProperty(GROUP_ID).orElse(defineUniqueGroupName(config)));
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG,
                 config.getOptionalProperty(AUTO_OFFSET_RESET).orElse("earliest"));
+        props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
 
