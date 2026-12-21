@@ -1,5 +1,6 @@
 package org.openldes.ldio.pipeline.creation;
 
+import org.openldes.ldio.MockFlowConfiguration.CapturingTransformerConfigurator;
 import org.openldes.ldio.pipeline.OrchestratorConfig;
 import org.openldes.ldio.pipeline.PipelineConfig;
 import org.openldes.ldio.pipeline.exception.LdiAdapterMissingException;
@@ -33,6 +34,8 @@ class PipelineCreatorServiceTest {
     private ConfigurableApplicationContext configurableApplicationContext;
     @Autowired
     private ApplicationEventPublisher eventPublisher;
+    @Autowired
+    private CapturingTransformerConfigurator capturingTransform;
     private PipelineCreatorService pipelineCreatorService;
 
     private static PipelineConfig getPipelineConfig(ComponentDefinitionTO adapterTO, Map<String, String> inputConfig) {
@@ -79,5 +82,19 @@ class PipelineCreatorServiceTest {
         pipelineCreatorService.initialisePipeline(pipelineConfig);
 
         assertThat(pipelineConfig.getInput().getConfig().getConfig().get("password")).isEqualTo("<DEFAULT_PASSWORD>");
+    }
+
+    @Test
+    void given_TransformerConfigWithPropertyToResolve_when_InitialisePipeline_then_TransformerIsConfiguredWithResolvedProperty() {
+        final ComponentDefinitionTO adapterTO = new ComponentDefinitionTO("dummyAdapt", Map.of());
+        final InputComponentDefinitionTO inputTO = new InputComponentDefinitionTO("dummyIn", adapterTO, Map.of());
+        final ComponentDefinitionTO transformerTO = new ComponentDefinitionTO("capturingTransform",
+                Map.of("password", "${my.password}"));
+        final PipelineConfig pipelineConfig = new PipelineConfigTO(PIPELINE_NAME, "", inputTO, List.of(transformerTO), List.of())
+                .toPipelineConfig();
+
+        pipelineCreatorService.initialisePipeline(pipelineConfig);
+
+        assertThat(capturingTransform.getConfiguredWith().getProperty("password")).isEqualTo("<PASSWORD>");
     }
 }

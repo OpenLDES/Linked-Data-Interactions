@@ -75,17 +75,20 @@ public class PipelineCreatorService {
             String inputName = config.getInput().getName();
             LdioInputConfigurator configurator = (LdioInputConfigurator) configContext.getBean(inputName);
 
+            Map<String, String> inputConfig = new HashMap<>(config.getInput().getConfig().getConfig());
+            inputConfig.put(ORCHESTRATOR_NAME, orchestratorName);
+            verifyAdapter(config, configurator);
+
+            // Before any component is configured: the adapter, transformers and outputs read their config in
+            // configure(...), so they would otherwise get the unresolved ${...} placeholders.
+            resolvePropertyPlaceholders(config, inputConfig);
+
             LdiAdapter adapter = Optional.ofNullable(config.getInput().getAdapter())
                     .map(this::getLdioAdapter)
                     .orElse(null);
 
             ComponentExecutor executor = componentExecutor(config);
 
-            Map<String, String> inputConfig = new HashMap<>(config.getInput().getConfig().getConfig());
-            inputConfig.put(ORCHESTRATOR_NAME, orchestratorName);
-            verifyAdapter(config, configurator);
-
-            resolvePropertyPlaceholders(config, inputConfig);
             LdioInput ldiInput = configurator.configure(adapter, executor, eventPublisher, new ComponentProperties(pipeLineName, inputName, inputConfig));
 
             registerBean(pipeLineName, ldiInput);

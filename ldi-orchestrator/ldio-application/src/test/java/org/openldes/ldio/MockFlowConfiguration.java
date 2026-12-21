@@ -32,6 +32,12 @@ public class MockFlowConfiguration {
 	}
 
 	@Bean
+	@Qualifier("capturingTransform")
+	public CapturingTransformerConfigurator capturingTransform() {
+		return new CapturingTransformerConfigurator();
+	}
+
+	@Bean
 	@Qualifier("dummyOut")
 	public LdioConfigurator dummyOut() {
 		return new DummyOutProcessorConfigurator();
@@ -65,6 +71,24 @@ public class MockFlowConfiguration {
 		@Override
 		public LdioTransformer configure(ComponentProperties properties) {
 			return new DummyTransform();
+		}
+	}
+
+	/**
+	 * Keeps the properties it was configured with, to check what a transformer sees at configuration time.
+	 */
+	public static class CapturingTransformerConfigurator implements LdioTransformerConfigurator {
+		private ComponentProperties configuredWith;
+
+		@Override
+		public LdioTransformer configure(ComponentProperties properties) {
+			configuredWith = new ComponentProperties(properties.getPipelineName(), "capturingTransform",
+					new java.util.HashMap<>(properties.getConfig()));
+			return new DummyTransform();
+		}
+
+		public ComponentProperties getConfiguredWith() {
+			return configuredWith;
 		}
 	}
 
