@@ -75,6 +75,10 @@ decides which feeds, and so which context hosts, the pipeline trusts.
 | _postgres.username_         | Username of the Postgres database                                                                            | No[^1]   | N/A               | admin                                   | String                                             |
 | _postgres.password_         | Password of the Postgres database                                                                            | No[^1]   | N/A               | secret                                  | String                                             |
 
+Authentication, retries and rate limiting are those of the shared LDIO HTTP requester, as for
+[`Ldio:HttpInPoller`](ldio-http-in-poller): set `auth.type: API_KEY` with `auth.api-key` and `auth.api-key-header` to
+send an API key with every page request.
+
 {% include ldio-core/http-requester.md %}
 
 ## Example
