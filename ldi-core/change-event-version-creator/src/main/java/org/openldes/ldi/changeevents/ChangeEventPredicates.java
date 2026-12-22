@@ -47,7 +47,7 @@ public record ChangeEventPredicates(
 				GENERIEK + "lokaleIdentificator",
 				GENERIEK + "naamruimte",
 				GENERIEK + "versieIdentificator",
-				CHANGEFEEDS + "attributen",
+				CHANGEFEEDS + "attribuut",
 				CHANGEFEEDS + "oudeWaarde",
 				CHANGEFEEDS + "nieuweWaarde",
 				CHANGEFEEDS + "invloedOpHuidigeToestand",

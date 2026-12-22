@@ -14,6 +14,6 @@
 [] generiek:lokaleIdentificator "1" ;
    generiek:naamruimte "https://example.org/id/thing"^^xsd:anyURI ;
    generiek:versieIdentificator "2026-01-02T00:00:00+01:00" ;
-   cf:attributen [ a cf:shape ; cf:nieuweWaarde _:v ] .
+   cf:attribuut [ a cf:shape ; cf:nieuweWaarde _:v ] .
 _:v <https://example.org/p> _:w .
 _:w <https://example.org/p> _:v .

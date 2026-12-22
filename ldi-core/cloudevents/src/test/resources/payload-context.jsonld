@@ -9,7 +9,7 @@
     "naamruimte": { "@id": "generiek:naamruimte", "@type": "xsd:anyURI" },
     "versieId": "generiek:versieIdentificator",
     "attributen": {
-      "@id": "cf:attributen",
+      "@id": "cf:attribuut",
       "@container": "@set",
       "@context": {
         "naam": "@type",

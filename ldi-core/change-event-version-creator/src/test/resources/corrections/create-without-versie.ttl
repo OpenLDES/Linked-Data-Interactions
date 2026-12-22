@@ -15,4 +15,4 @@
    generiek:naamruimte "https://example.org/id/thing"^^xsd:anyURI ;
    cf:invloedOpHuidigeToestand true ;
    cf:correctieCategorie "gemistEvent" ;
-   cf:attributen [ a cf:status ; cf:nieuweWaarde <https://example.org/concept/a> ] .
+   cf:attribuut [ a cf:status ; cf:nieuweWaarde <https://example.org/concept/a> ] .

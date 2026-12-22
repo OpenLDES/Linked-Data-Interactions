@@ -40,9 +40,9 @@ An event model has these parts. The predicates are the defaults and can be chang
 [] generiek:lokaleIdentificator "1" ;
    generiek:naamruimte "https://example.org/id/thing"^^xsd:anyURI ;
    generiek:versieIdentificator "2026-01-02T00:00:00+01:00" ;
-   cf:attributen [ a cf:status ;
-                   cf:oudeWaarde <https://example.org/concept/a> ;
-                   cf:nieuweWaarde <https://example.org/concept/b> ] .
+   cf:attribuut [ a cf:status ;
+                  cf:oudeWaarde <https://example.org/concept/a> ;
+                  cf:nieuweWaarde <https://example.org/concept/b> ] .
 ```
 
 An attribute is identified by its `rdf:type`. Its values are the objects of the new value predicate: IRIs, literals or
@@ -141,7 +141,7 @@ All properties are optional. The properties with a `-predicate` suffix take an I
 | _object-id-predicate_             | The local id of the changed object (payload)                         | `https://data.vlaanderen.be/ns/generiek#lokaleIdentificator`                              |
 | _object-namespace-predicate_      | The namespace of the changed object (payload)                        | `https://data.vlaanderen.be/ns/generiek#naamruimte`                                       |
 | _version-id-predicate_            | The version id of the changed object (payload)                       | `https://data.vlaanderen.be/ns/generiek#versieIdentificator`                              |
-| _attributes-predicate_            | The list of changed attributes (payload)                             | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#attributen`       |
+| _attributes-predicate_            | The list of changed attributes (payload)                             | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#attribuut`        |
 | _old-value-predicate_             | The value of an attribute before the change                          | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#oudeWaarde`       |
 | _new-value-predicate_             | The value of an attribute after the change                           | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#nieuweWaarde`     |
 | _impacts-current-state-predicate_ | Whether a correction impacts the current state                       | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#invloedOpHuidigeToestand` |

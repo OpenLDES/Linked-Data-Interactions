@@ -14,4 +14,4 @@
 [] generiek:lokaleIdentificator "1" ;
    generiek:naamruimte "https://example.org/id/thing"^^xsd:anyURI ;
    generiek:versieIdentificator "2026-01-02T00:00:00+01:00" ;
-   cf:attributen [ a cf:status ; cf:nieuweWaarde <https://example.org/concept/b> ] .
+   cf:attribuut [ a cf:status ; cf:nieuweWaarde <https://example.org/concept/b> ] .

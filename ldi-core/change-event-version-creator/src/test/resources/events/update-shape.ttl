@@ -14,7 +14,7 @@
 [] generiek:lokaleIdentificator "1" ;
    generiek:naamruimte "https://example.org/id/thing"^^xsd:anyURI ;
    generiek:versieIdentificator "2026-01-02T00:00:00+01:00" ;
-   cf:attributen [ a cf:shape ;
+   cf:attribuut [ a cf:shape ;
        cf:oudeWaarde
          [ a sf:Point ; geo:asGML "<gml:Point srsName=\"https://www.opengis.net/def/crs/EPSG/0/31370\" xmlns:gml=\"http://www.opengis.net/gml/3.2\"><gml:pos>300.0 400.0</gml:pos></gml:Point>"^^geo:gmlLiteral ] ,
          [ a sf:Point ; geo:asGML "<gml:Point srsName=\"https://www.opengis.net/def/crs/EPSG/0/31370\" xmlns:gml=\"http://www.opengis.net/gml/3.2\"><gml:pos>100.0 200.0</gml:pos></gml:Point>"^^geo:gmlLiteral ] ;
