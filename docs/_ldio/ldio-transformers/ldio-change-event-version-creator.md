@@ -146,8 +146,8 @@ All properties are optional. The properties with a `-predicate` suffix take an I
 | _new-value-predicate_             | The value of an attribute after the change                           | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#nieuweWaarde`     |
 | _impacts-current-state-predicate_ | Whether a correction impacts the current state                       | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#invloedOpHuidigeToestand` |
 | _correction-category-predicate_   | The category of a correction                                         | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#correctieCategorie` |
-| _corrects-predicate_              | The node that describes what a correction corrects                   | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#corrigeert`       |
-| _corrected-version-predicate_     | The version id of the corrected version, on the node above           | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#corrigeertVersieId` |
+| _corrects-predicate_              | The node that describes what a correction corrects                   | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#correctie`       |
+| _corrected-version-predicate_     | The version id of the corrected version, on the node above           | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#corrigeertTijdstip` |
 | _faulty-value-predicate_          | The faulty value an attribute had, for a content correction          | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#foutieveWaarde`   |
 | _kind-pattern_                    | Regular expression on the event type; group 1 is the kind of the event (`create`, `update`, `delete` or `transform`). It must have at least one capture group. | `\.(create\|update\|delete\|transform)\.v\d+$` |
 | _correction-pattern_              | Regular expression on the event type that recognises a correction event | `\.correction\.`                                                                       |

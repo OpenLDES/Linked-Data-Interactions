@@ -52,8 +52,8 @@ public record ChangeEventPredicates(
 				CHANGEFEEDS + "nieuweWaarde",
 				CHANGEFEEDS + "invloedOpHuidigeToestand",
 				CHANGEFEEDS + "correctieCategorie",
-				CHANGEFEEDS + "corrigeert",
-				CHANGEFEEDS + "corrigeertVersieId",
+				CHANGEFEEDS + "correctie",
+				CHANGEFEEDS + "corrigeertTijdstip",
 				CHANGEFEEDS + "foutieveWaarde");
 	}
 }
