@@ -1,6 +1,7 @@
 @prefix ce: <https://w3id.org/cloudevents#> .
 @prefix generiek: <https://data.vlaanderen.be/ns/generiek#> .
 @prefix cf: <https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#> .
+@prefix ex: <https://example.org/ns#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix sf: <http://www.opengis.net/ont/sf#> .
@@ -14,4 +15,4 @@
 [] generiek:lokaleIdentificator "1" ;
    generiek:naamruimte "https://example.org/id/thing"^^xsd:anyURI ;
    generiek:versieIdentificator "2026-01-02T00:00:00+01:00" ;
-   cf:attribuut [ a cf:label ; cf:nieuweWaarde "Y"@nl ] .
+   cf:attribuut [ a ex:label ; cf:nieuweWaarde "Y"@nl ] .

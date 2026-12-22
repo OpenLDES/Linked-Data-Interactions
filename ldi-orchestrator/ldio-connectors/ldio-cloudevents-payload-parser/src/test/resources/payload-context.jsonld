@@ -4,6 +4,7 @@
     "@protected": true,
     "generiek": "https://data.vlaanderen.be/ns/generiek#",
     "cf": "https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#",
+    "ex": "https://example.org/ns#",
     "xsd": "http://www.w3.org/2001/XMLSchema#",
     "objectId": "generiek:lokaleIdentificator",
     "naamruimte": { "@id": "generiek:naamruimte", "@type": "xsd:anyURI" },
@@ -16,13 +17,13 @@
         "oudeWaarde": "cf:oudeWaarde",
         "nieuweWaarde": "cf:nieuweWaarde",
         "status": {
-          "@id": "cf:status",
+          "@id": "ex:status",
           "@context": {
             "oudeWaarde": { "@id": "cf:oudeWaarde", "@type": "@id" },
             "nieuweWaarde": { "@id": "cf:nieuweWaarde", "@type": "@id" }
           }
         },
-        "label": "cf:label"
+        "label": "ex:label"
       }
     }
   }

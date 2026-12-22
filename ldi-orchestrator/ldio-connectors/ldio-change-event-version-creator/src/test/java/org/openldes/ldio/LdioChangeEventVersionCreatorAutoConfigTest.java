@@ -23,7 +23,7 @@ import static org.openldes.ldio.LdioChangeEventVersionCreator.NAME;
 
 class LdioChangeEventVersionCreatorAutoConfigTest {
 
-	private static final String CF = "https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#";
+	private static final String EX = "https://example.org/ns#";
 
 	@TempDir
 	Path tempDir;
@@ -49,7 +49,7 @@ class LdioChangeEventVersionCreatorAutoConfigTest {
 	}
 
 	private static boolean has(Model model, String attributeClass, String lexical) {
-		return model.listStatements(null, ResourceFactory.createProperty(CF + attributeClass), (String) null)
+		return model.listStatements(null, ResourceFactory.createProperty(EX + attributeClass), (String) null)
 				.toList().stream().anyMatch(s -> s.getObject().isLiteral() && s.getString().equals(lexical));
 	}
 

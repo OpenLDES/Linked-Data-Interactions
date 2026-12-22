@@ -29,6 +29,7 @@ An event model has these parts. The predicates are the defaults and can be chang
 @prefix ce:       <https://w3id.org/cloudevents#> .
 @prefix generiek: <https://data.vlaanderen.be/ns/generiek#> .
 @prefix cf:       <https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#> .
+@prefix ex:       <https://example.org/ns#> .
 @prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
 
 # the envelope
@@ -40,7 +41,7 @@ An event model has these parts. The predicates are the defaults and can be chang
 [] generiek:lokaleIdentificator "1" ;
    generiek:naamruimte "https://example.org/id/thing"^^xsd:anyURI ;
    generiek:versieIdentificator "2026-01-02T00:00:00+01:00" ;
-   cf:attribuut [ a cf:status ;
+   cf:attribuut [ a ex:status ;
                   cf:oudeWaarde <https://example.org/concept/a> ;
                   cf:nieuweWaarde <https://example.org/concept/b> ] .
 ```
@@ -59,8 +60,8 @@ One model per event that changes the state, with one version of the object:
     generiek:versieIdentificator "2026-01-02T00:00:00+01:00" ;
     generiek:lokaleIdentificator "1" ;
     ce:id "2" ;
-    cf:status <https://example.org/concept/b> ;
-    cf:label "X"@nl .
+    ex:status <https://example.org/concept/b> ;
+    ex:label "X"@nl .
 ```
 
 The class of every attribute becomes the predicate on the version. The version has no `rdf:type`; a following
@@ -146,7 +147,7 @@ All properties are optional. The properties with a `-predicate` suffix take an I
 | _new-value-predicate_             | The value of an attribute after the change                           | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#nieuweWaarde`     |
 | _impacts-current-state-predicate_ | Whether a correction impacts the current state                       | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#invloedOpHuidigeToestand` |
 | _correction-category-predicate_   | The category of a correction                                         | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#correctieCategorie` |
-| _corrects-predicate_              | The node that describes what a correction corrects                   | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#correctie`       |
+| _corrects-predicate_              | The node that describes what a correction corrects                   | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#correctie`        |
 | _corrected-version-predicate_     | The version id of the corrected version, on the node above           | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#corrigeertTijdstip` |
 | _faulty-value-predicate_          | The faulty value an attribute had, for a content correction          | `https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#foutieveWaarde`   |
 | _kind-pattern_                    | Regular expression on the event type; group 1 is the kind of the event (`create`, `update`, `delete` or `transform`). It must have at least one capture group. | `\.(create\|update\|delete\|transform)\.v\d+$` |

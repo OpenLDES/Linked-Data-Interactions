@@ -33,6 +33,7 @@ class CloudEventsPayloadParserTest {
 	private static final String SCHEMA_B = "https://example.org/schema/b";
 	private static final String GENERIEK = "https://data.vlaanderen.be/ns/generiek#";
 	private static final String CF = "https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#";
+	private static final String EX = "https://example.org/ns#";
 
 	private static final String DATA = """
 			{"objectId": "1", "naamruimte": "https://example.org/id/thing",
@@ -81,11 +82,11 @@ class CloudEventsPayloadParserTest {
 		assertThat(result).isSameAs(model);
 		assertThat(result.size()).isGreaterThan(before);
 		assertThat(result.contains(null, prop(GENERIEK + "lokaleIdentificator"), "1")).isTrue();
-		Resource status = result.listSubjectsWithProperty(RDF.type, ResourceFactory.createResource(CF + "status")).next();
+		Resource status = result.listSubjectsWithProperty(RDF.type, ResourceFactory.createResource(EX + "status")).next();
 		RDFNode nieuw = status.getProperty(prop(CF + "nieuweWaarde")).getObject();
 		assertThat(nieuw.isURIResource()).isTrue();
 		assertThat(nieuw.asResource().getURI()).isEqualTo("https://example.org/concept/a");
-		Resource label = result.listSubjectsWithProperty(RDF.type, ResourceFactory.createResource(CF + "label")).next();
+		Resource label = result.listSubjectsWithProperty(RDF.type, ResourceFactory.createResource(EX + "label")).next();
 		var lit = label.getProperty(prop(CF + "nieuweWaarde")).getLiteral();
 		assertThat(lit.getLexicalForm()).isEqualTo("X");
 		assertThat(lit.getLanguage()).isEqualTo("nl");

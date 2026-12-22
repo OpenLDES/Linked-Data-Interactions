@@ -28,13 +28,13 @@ class ChangeEventVersionCreatorTest {
 	static final String OBJECT = "https://example.org/id/thing/1";
 	static final String V1 = "2026-01-01T00:00:00+01:00";
 	static final String V2 = "2026-01-02T00:00:00+01:00";
-	static final String CF = ChangeEventPredicates.CHANGEFEEDS;
+	static final String EX = "https://example.org/ns#";
 	static final String GENERIEK = ChangeEventPredicates.GENERIEK;
 	static final String PROV = "http://www.w3.org/ns/prov#";
 	static final String AS = "https://www.w3.org/ns/activitystreams#";
-	static final Property STATUS = ResourceFactory.createProperty(CF + "status");
-	static final Property LABEL = ResourceFactory.createProperty(CF + "label");
-	static final Property SHAPE = ResourceFactory.createProperty(CF + "shape");
+	static final Property STATUS = ResourceFactory.createProperty(EX + "status");
+	static final Property LABEL = ResourceFactory.createProperty(EX + "label");
+	static final Property SHAPE = ResourceFactory.createProperty(EX + "shape");
 	static final Property GENERATED_AT = ResourceFactory.createProperty(PROV + "generatedAtTime");
 	static final Property VERSIE_ID = ResourceFactory.createProperty(GENERIEK + "versieIdentificator");
 	static final Property LOKALE_ID = ResourceFactory.createProperty(GENERIEK + "lokaleIdentificator");
@@ -104,7 +104,7 @@ class ChangeEventVersionCreatorTest {
 		Set<Property> predicates = new HashSet<>();
 		model.listStatements(model.getResource(iri), null, (RDFNode) null)
 				.forEachRemaining(s -> predicates.add(s.getPredicate()));
-		predicates.removeIf(p -> !p.getURI().startsWith(CF));
+		predicates.removeIf(p -> !p.getURI().startsWith(EX));
 		return predicates;
 	}
 
@@ -209,7 +209,7 @@ class ChangeEventVersionCreatorTest {
 		assertThat(out).hasSize(1);
 		assertThat(values(out.getFirst(), OBJECT + "/" + V2, STATUS)).containsExactly(CONCEPT_B);
 		assertThat(warnings()).hasSize(1);
-		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, "event 2", CF + "status");
+		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, "event 2", EX + "status");
 	}
 
 	@Test

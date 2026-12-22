@@ -111,7 +111,7 @@ class CorrectionEventsTest {
 		assertThat(v.listObjectsOfProperty(WAS_REVISION_OF).toList()).isEmpty();
 		// oudeWaarde (concept/z) differs from the state (concept/a); foutieveWaarde is ignored
 		assertThat(warnings()).hasSize(1);
-		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, "event 2", CF + "status");
+		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, "event 2", EX + "status");
 		assertLdesReady(v);
 	}
 
@@ -142,7 +142,7 @@ class CorrectionEventsTest {
 		assertThat(out).hasSize(1);
 		assertThat(values(out.getFirst(), OBJECT + "/" + VC, STATUS)).containsExactly(CONCEPT_B);
 		assertThat(warnings()).hasSize(1);
-		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, "event 2", CF + "status");
+		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, "event 2", EX + "status");
 	}
 
 	@Test

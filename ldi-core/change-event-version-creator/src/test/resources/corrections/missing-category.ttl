@@ -1,6 +1,7 @@
 @prefix ce: <https://w3id.org/cloudevents#> .
 @prefix generiek: <https://data.vlaanderen.be/ns/generiek#> .
 @prefix cf: <https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#> .
+@prefix ex: <https://example.org/ns#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix sf: <http://www.opengis.net/ont/sf#> .
@@ -16,4 +17,4 @@
    generiek:versieIdentificator "2026-01-01T12:00:00+01:00" ;
    cf:invloedOpHuidigeToestand true ;
    cf:correctie [ cf:corrigeertId "1" ; cf:corrigeertTijdstip "2026-01-01T00:00:00+01:00" ] ;
-   cf:attribuut [ a cf:status ; cf:nieuweWaarde <https://example.org/concept/b> ] .
+   cf:attribuut [ a ex:status ; cf:nieuweWaarde <https://example.org/concept/b> ] .
