@@ -109,6 +109,9 @@ jobs:
           input: ./${{ matrix.image }}.tar
           format: sarif
           output: trivy-${{ matrix.image }}.sarif
+      - name: Remove Docker image tarball
+        if: ${{ always() }}
+        run: rm -f ./${{ matrix.image }}.tar
       - name: Upload Trivy scan results to GitHub Security tab
         if: ${{ always() && steps.scan.outcome == 'success' && github.actor != 'dependabot[bot]' && !github.event.pull_request.head.repo.fork }}
         uses: github/codeql-action/upload-sarif@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4.38.2

@@ -1,0 +1,30 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@protected": true,
+    "generiek": "https://data.vlaanderen.be/ns/generiek#",
+    "cf": "https://implementatie.data.vlaanderen.be/ns/basisregisters/changefeeds#",
+    "ex": "https://example.org/ns#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "objectId": "generiek:lokaleIdentificator",
+    "naamruimte": { "@id": "generiek:naamruimte", "@type": "xsd:anyURI" },
+    "versieId": "generiek:versieIdentificator",
+    "attributen": {
+      "@id": "cf:attribuut",
+      "@container": "@set",
+      "@context": {
+        "naam": "@type",
+        "oudeWaarde": "cf:oudeWaarde",
+        "nieuweWaarde": "cf:nieuweWaarde",
+        "status": {
+          "@id": "ex:status",
+          "@context": {
+            "oudeWaarde": { "@id": "cf:oudeWaarde", "@type": "@id" },
+            "nieuweWaarde": { "@id": "cf:nieuweWaarde", "@type": "@id" }
+          }
+        },
+        "label": "ex:label"
+      }
+    }
+  }
+}
