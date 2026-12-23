@@ -27,6 +27,7 @@ public class LdioChangeEventVersionCreatorAutoConfig {
 	public static class LdioChangeEventVersionCreatorConfigurator implements LdioTransformerConfigurator {
 		public static final String KIND_PATTERN = "kind-pattern";
 		public static final String CORRECTION_PATTERN = "correction-pattern";
+		public static final String EVENT_ID_IN_VERSION_IRI = "event-id-in-version-iri";
 		public static final String DEFAULT_KIND_PATTERN = "\\.(create|update|delete|transform)\\.v\\d+$";
 		public static final String DEFAULT_CORRECTION_PATTERN = "\\.correction\\.";
 
@@ -39,9 +40,11 @@ public class LdioChangeEventVersionCreatorAutoConfig {
 						+ "the first one is the kind of the event: %s").formatted(KIND_PATTERN, kindPattern.pattern()));
 			}
 			final var correctionPattern = compile(properties, CORRECTION_PATTERN, DEFAULT_CORRECTION_PATTERN);
+			final boolean eventIdInVersionIri = properties.getOptionalBoolean(EVENT_ID_IN_VERSION_IRI).orElse(false);
 			final ObjectStateRepository repository = ObjectStateRepositoryFactory.getRepository(properties);
 			return new LdioChangeEventVersionCreator(
-					new ChangeEventVersionCreator(predicates, kindPattern, correctionPattern, repository), repository);
+					new ChangeEventVersionCreator(predicates, kindPattern, correctionPattern, eventIdInVersionIri, repository),
+					repository);
 		}
 
 		private static Pattern compile(ComponentProperties properties, String name, String defaultValue) {
@@ -70,6 +73,7 @@ public class LdioChangeEventVersionCreatorAutoConfig {
 					iri(properties, "correction-category-predicate", d.correctionCategory()),
 					iri(properties, "corrects-predicate", d.corrects()),
 					iri(properties, "corrected-version-predicate", d.correctedVersion()),
+					iri(properties, "corrected-event-predicate", d.correctedEvent()),
 					iri(properties, "faulty-value-predicate", d.wrongValue()));
 		}
 

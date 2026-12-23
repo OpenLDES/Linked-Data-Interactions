@@ -17,6 +17,7 @@ package org.openldes.ldi.changeevents;
  * @param correctionCategory  the category of a correction
  * @param corrects            the node describing what a correction corrects
  * @param correctedVersion    the version id of the corrected version, on the {@link #corrects} node
+ * @param correctedEvent      the event id of the corrected event, on the {@link #corrects} node
  * @param wrongValue          the wrong value an attribute had, for a content correction
  */
 public record ChangeEventPredicates(
@@ -33,6 +34,7 @@ public record ChangeEventPredicates(
 		String correctionCategory,
 		String corrects,
 		String correctedVersion,
+		String correctedEvent,
 		String wrongValue) {
 
 	public static final String CLOUDEVENTS = "https://w3id.org/cloudevents#";
@@ -54,6 +56,7 @@ public record ChangeEventPredicates(
 				CHANGEFEEDS + "correctieCategorie",
 				CHANGEFEEDS + "correctie",
 				CHANGEFEEDS + "corrigeertTijdstip",
+				CHANGEFEEDS + "corrigeertId",
 				CHANGEFEEDS + "foutieveWaarde");
 	}
 }

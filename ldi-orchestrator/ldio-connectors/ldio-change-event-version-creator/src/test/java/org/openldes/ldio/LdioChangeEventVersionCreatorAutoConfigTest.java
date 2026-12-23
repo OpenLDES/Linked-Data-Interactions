@@ -103,6 +103,19 @@ class LdioChangeEventVersionCreatorAutoConfigTest {
 	}
 
 	@Test
+	void event_id_in_version_iri_is_off_by_default() {
+		List<Model> received = new ArrayList<>();
+
+		configure(Map.of(), received).apply(event("create.ttl"));
+		configure(Map.of("event-id-in-version-iri", "true"), received).apply(event("create.ttl"));
+
+		String iri = "https://example.org/id/thing/1/2026-01-01T00:00:00+01:00";
+		assertThat(received).hasSize(2);
+		assertThat(received.get(0).listSubjects().toList()).contains(ResourceFactory.createResource(iri));
+		assertThat(received.get(1).listSubjects().toList()).contains(ResourceFactory.createResource(iri + "/1"));
+	}
+
+	@Test
 	void kind_pattern_without_capture_group_is_refused() {
 		var props = new ComponentProperties("p", NAME, Map.of("kind-pattern", "\\.create\\.v\\d+$"));
 		assertThatThrownBy(() -> configurator.configure(props))
