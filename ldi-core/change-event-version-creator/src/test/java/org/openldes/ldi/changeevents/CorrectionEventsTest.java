@@ -23,6 +23,8 @@ class CorrectionEventsTest {
 	static final String VC = "2026-01-01T12:00:00+01:00";
 	static final Property WAS_REVISION_OF = ResourceFactory.createProperty(PROV + "wasRevisionOf");
 
+	static final Property CORRECTED_EVENT = ResourceFactory.createProperty(ChangeEventPredicates.CHANGEFEEDS + "corrigeertId");
+
 	InMemoryObjectStateRepository repository;
 	ChangeEventVersionCreator creator;
 	ListAppender<ILoggingEvent> logs;
@@ -111,7 +113,7 @@ class CorrectionEventsTest {
 		assertThat(v.listObjectsOfProperty(WAS_REVISION_OF).toList()).isEmpty();
 		// oudeWaarde (concept/z) differs from the state (concept/a); foutieveWaarde is ignored
 		assertThat(warnings()).hasSize(1);
-		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, "event 2", CF + "status");
+		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, "event 2", EX + "status");
 		assertLdesReady(v);
 	}
 
@@ -134,6 +136,36 @@ class CorrectionEventsTest {
 	}
 
 	@Test
+	void withTheEventIdInTheIri_aContentCorrectionLinksToTheIriOfTheCorrectedVersion() {
+		creator = newCreator(repository, true);
+		Resource corrected = creator.transform(events("create")).getFirst().listSubjectsWithProperty(VERSIE_ID).next();
+
+		Model v = creator.transform(correction("update-inhoud-same-versie")).getFirst();
+
+		Resource version = v.getResource(OBJECT + "/" + V1 + "/2");
+		assertThat(corrected.getURI()).isEqualTo(OBJECT + "/" + V1 + "/1");
+		assertThat(v.contains(version, WAS_REVISION_OF, corrected)).isTrue();
+		assertThat(v.contains(version, VERSIE_ID, V1)).isTrue();
+		assertThat(warnings()).isEmpty();
+		assertLdesReady(v);
+	}
+
+	@Test
+	void withTheEventIdInTheIri_aCorrectionThatDoesNotNameTheEvent_hasNoLink() {
+		creator = newCreator(repository, true);
+		creator.transform(events("create"));
+		Model event = correction("update-inhoud");
+		event.removeAll(null, CORRECTED_EVENT, null);
+
+		Model v = creator.transform(event).getFirst();
+
+		assertThat(values(v, OBJECT + "/" + VC + "/2", STATUS)).containsExactly(CONCEPT_B);
+		assertThat(v.listObjectsOfProperty(WAS_REVISION_OF).toList()).isEmpty();
+		assertThat(warnings()).hasSize(1);
+		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, "event 2");
+	}
+
+	@Test
 	void inhoudCorrectie_withoutWrongValue_expectsAnEmptyValue() {
 		creator.transform(events("create"));
 
@@ -142,7 +174,7 @@ class CorrectionEventsTest {
 		assertThat(out).hasSize(1);
 		assertThat(values(out.getFirst(), OBJECT + "/" + VC, STATUS)).containsExactly(CONCEPT_B);
 		assertThat(warnings()).hasSize(1);
-		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, "event 2", CF + "status");
+		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, "event 2", EX + "status");
 	}
 
 	@Test
