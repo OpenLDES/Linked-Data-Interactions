@@ -28,16 +28,17 @@ class ChangeEventVersionCreatorTest {
 	static final String OBJECT = "https://example.org/id/thing/1";
 	static final String V1 = "2026-01-01T00:00:00+01:00";
 	static final String V2 = "2026-01-02T00:00:00+01:00";
-	static final String CF = ChangeEventPredicates.CHANGEFEEDS;
+	static final String EX = "https://example.org/ns#";
 	static final String GENERIEK = ChangeEventPredicates.GENERIEK;
 	static final String PROV = "http://www.w3.org/ns/prov#";
 	static final String AS = "https://www.w3.org/ns/activitystreams#";
-	static final Property STATUS = ResourceFactory.createProperty(CF + "status");
-	static final Property LABEL = ResourceFactory.createProperty(CF + "label");
-	static final Property SHAPE = ResourceFactory.createProperty(CF + "shape");
+	static final Property STATUS = ResourceFactory.createProperty(EX + "status");
+	static final Property LABEL = ResourceFactory.createProperty(EX + "label");
+	static final Property SHAPE = ResourceFactory.createProperty(EX + "shape");
 	static final Property GENERATED_AT = ResourceFactory.createProperty(PROV + "generatedAtTime");
 	static final Property VERSIE_ID = ResourceFactory.createProperty(GENERIEK + "versieIdentificator");
 	static final Property LOKALE_ID = ResourceFactory.createProperty(GENERIEK + "lokaleIdentificator");
+	static final Property CE_TIME = ResourceFactory.createProperty("https://w3id.org/cloudevents#time");
 	static final Property CE_ID = ResourceFactory.createProperty("https://w3id.org/cloudevents#id");
 	static final Property AS_DELETED = ResourceFactory.createProperty(AS + "deleted");
 	static final Resource TOMBSTONE = ResourceFactory.createResource(AS + "Tombstone");
@@ -67,9 +68,13 @@ class ChangeEventVersionCreatorTest {
 	}
 
 	static ChangeEventVersionCreator newCreator(ObjectStateRepository repository) {
+		return newCreator(repository, false);
+	}
+
+	static ChangeEventVersionCreator newCreator(ObjectStateRepository repository, boolean eventIdInVersionIri) {
 		return new ChangeEventVersionCreator(ChangeEventPredicates.defaults(),
 				Pattern.compile("\\.(create|update|delete|transform)\\.v\\d+$"),
-				Pattern.compile("\\.correction\\."), repository);
+				Pattern.compile("\\.correction\\."), eventIdInVersionIri, repository);
 	}
 
 	static Model event(String resource) {
@@ -104,7 +109,7 @@ class ChangeEventVersionCreatorTest {
 		Set<Property> predicates = new HashSet<>();
 		model.listStatements(model.getResource(iri), null, (RDFNode) null)
 				.forEachRemaining(s -> predicates.add(s.getPredicate()));
-		predicates.removeIf(p -> !p.getURI().startsWith(CF));
+		predicates.removeIf(p -> !p.getURI().startsWith(EX));
 		return predicates;
 	}
 
@@ -209,7 +214,7 @@ class ChangeEventVersionCreatorTest {
 		assertThat(out).hasSize(1);
 		assertThat(values(out.getFirst(), OBJECT + "/" + V2, STATUS)).containsExactly(CONCEPT_B);
 		assertThat(warnings()).hasSize(1);
-		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, "event 2", CF + "status");
+		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, "event 2", EX + "status");
 	}
 
 	@Test
@@ -343,6 +348,25 @@ class ChangeEventVersionCreatorTest {
 		assertThat(warnings()).hasSize(1);
 		assertThat(warnings().getFirst().getFormattedMessage()).contains(OBJECT, V2);
 		assertLdesReady(v);
+	}
+
+	@Test
+	void withTheEventIdInTheIri_eventsThatShareAVersionIdAndTimeKeepThatVersionId() {
+		creator = newCreator(repository, true);
+		creator.transform(events("create"));
+
+		for (String id : List.of("2", "3", "a b/c")) {
+			Model event = withEventId(events("update-status"), id);
+			replace(event, VERSIE_ID, V1);
+			event.listSubjectsWithProperty(CE_ID).next().removeAll(CE_TIME)
+					.addProperty(CE_TIME, "2026-01-01T00:00:00.1+01:00", XSDDatatype.XSDdateTime);
+
+			Model v = creator.transform(event).getFirst();
+
+			String iri = OBJECT + "/" + V1 + "/" + (id.equals("a b/c") ? "a%20b%2Fc" : id);
+			assertThat(v.contains(version(v, iri), VERSIE_ID, V1)).isTrue();
+			assertLdesReady(v);
+		}
 	}
 
 	@Test

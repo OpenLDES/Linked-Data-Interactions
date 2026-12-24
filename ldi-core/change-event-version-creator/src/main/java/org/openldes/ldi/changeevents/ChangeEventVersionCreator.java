@@ -11,6 +11,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.math.BigInteger;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -58,13 +60,25 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 	private final Property correctionCategory;
 	private final Property corrects;
 	private final Property correctedVersion;
+	private final Property correctedEvent;
 	private final Property wrongValue;
 	private final Pattern kindPattern;
 	private final Pattern correctionPattern;
+	private final boolean eventIdInVersionIri;
 	private final ObjectStateRepository repository;
 
+	/** A creator with version IRIs that end with the version id. */
 	public ChangeEventVersionCreator(ChangeEventPredicates predicates, Pattern kindPattern, Pattern correctionPattern,
 	                                 ObjectStateRepository repository) {
+		this(predicates, kindPattern, correctionPattern, false, repository);
+	}
+
+	/**
+	 * @param eventIdInVersionIri whether the version IRI ends with the event id, after the version id. This keeps the
+	 *                            versions of a feed that gives several events of an object the same version id apart.
+	 */
+	public ChangeEventVersionCreator(ChangeEventPredicates predicates, Pattern kindPattern, Pattern correctionPattern,
+	                                 boolean eventIdInVersionIri, ObjectStateRepository repository) {
 		this.eventType = property(predicates.eventType());
 		this.eventId = property(predicates.eventId());
 		this.eventTime = property(predicates.eventTime());
@@ -78,9 +92,11 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 		this.correctionCategory = property(predicates.correctionCategory());
 		this.corrects = property(predicates.corrects());
 		this.correctedVersion = property(predicates.correctedVersion());
+		this.correctedEvent = property(predicates.correctedEvent());
 		this.wrongValue = property(predicates.wrongValue());
 		this.kindPattern = kindPattern;
 		this.correctionPattern = correctionPattern;
+		this.eventIdInVersionIri = eventIdInVersionIri;
 		this.repository = repository;
 	}
 
@@ -186,13 +202,14 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 	}
 
 	/**
-	 * The category and the corrected version id of a correction.
+	 * The category of a correction, and the version id and event id it corrects.
 	 *
 	 * @param category   the category name, null when the event is not a correction
 	 * @param revisionOf the corrected version id of a content correction, null otherwise
+	 * @param eventId    the corrected event id of a content correction, null otherwise or when it is not given
 	 */
-	private record CorrectionDetails(String category, String revisionOf) {
-		static final CorrectionDetails NONE = new CorrectionDetails(null, null);
+	private record CorrectionDetails(String category, String revisionOf, String eventId) {
+		static final CorrectionDetails NONE = new CorrectionDetails(null, null, null);
 	}
 
 	/** The object an event applies to, the event id and the event time. */
@@ -203,7 +220,7 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 	 * A version to emit.
 	 *
 	 * @param iri         the version IRI
-	 * @param revisionIri the IRI of the corrected version, null when the event is not a content correction
+	 * @param revisionIri the IRI of the corrected version, null when there is none to link to
 	 */
 	private record NewVersion(EventRef event, String iri, String versionId, String revisionIri, boolean tombstone) {
 	}
@@ -219,15 +236,15 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 			return Optional.empty();
 		}
 		if (!INHOUD_CORRECTIE.equals(category)) {
-			return Optional.of(new CorrectionDetails(category, null));
+			return Optional.of(new CorrectionDetails(category, null, null));
 		}
-		String revisionOf = correctedVersionId(root);
+		String revisionOf = corrected(root, correctedVersion);
 		if (revisionOf == null) {
 			LOGGER.warn("Content correction on {} (event {}) does not name the corrected version: skipped",
 					objectIri, id);
 			return Optional.empty();
 		}
-		return Optional.of(new CorrectionDetails(category, revisionOf));
+		return Optional.of(new CorrectionDetails(category, revisionOf, corrected(root, correctedEvent)));
 	}
 
 	/** Whether an id does not fit in the state (logged). */
@@ -266,23 +283,47 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 
 		ObjectState last = previous.orElse(null);
 		Model state = newState(event, root, kind, last, details.category(), ref);
-		// the version id of the version is its IRI segment, so it stays unique per object like the IRI
-		String versionSegment = versionSegment(version, details.revisionOf(), last, ref);
-		String versionIri = objectIri + "/" + versionSegment;
+		// without the event id in the IRI, the version id must be unique per object
+		String newVersionId = eventIdInVersionIri ? version : uniqueVersionId(version, details.revisionOf(), last, ref);
+		String versionIri = versionIri(objectIri, newVersionId, id);
 		if (!isAbsoluteIri(versionIri)) {
 			LOGGER.warn("Event {} on {} gives an invalid version IRI {}: skipped", id, objectIri, versionIri);
 			return Prepared.NONE;
 		}
-		String revisionOf = details.revisionOf();
-		String revisionIri = revisionOf == null ? null : objectIri + "/" + revisionOf;
+		String revisionIri = revisionIri(details, ref);
 		if (revisionIri != null && !isAbsoluteIri(revisionIri)) {
-			LOGGER.warn("Correction {} on {} names an invalid corrected version {}: skipped", id, objectIri, revisionOf);
+			LOGGER.warn("Correction {} on {} names an invalid corrected version {}: skipped", id, objectIri,
+					details.revisionOf());
 			return Prepared.NONE;
 		}
 
-		Model output = version(new NewVersion(ref, versionIri, versionSegment, revisionIri, kind == Kind.DELETE), root, state);
+		Model output = version(new NewVersion(ref, versionIri, newVersionId, revisionIri, kind == Kind.DELETE), root, state);
 		return new Prepared(List.of(output),
-				Optional.of(new ObjectState(objectIri, id, versionSegment, kind == Kind.DELETE, state)));
+				Optional.of(new ObjectState(objectIri, id, newVersionId, kind == Kind.DELETE, state)));
+	}
+
+	private String versionIri(String objectIri, String version, String id) {
+		String iri = objectIri + "/" + version;
+		return eventIdInVersionIri ? iri + "/" + encode(id) : iri;
+	}
+
+	/** The IRI of the version that a content correction corrects, null when there is none or it cannot be made. */
+	private String revisionIri(CorrectionDetails details, EventRef ref) {
+		if (details.revisionOf() == null) {
+			return null;
+		}
+		if (eventIdInVersionIri && details.eventId() == null) {
+			LOGGER.warn("Content correction on {} (event {}) does not name the corrected event: no link to the corrected "
+					+ "version", ref.objectIri(), ref.eventId());
+			return null;
+		}
+		return versionIri(ref.objectIri(), details.revisionOf(), details.eventId());
+	}
+
+	/** Percent-encodes everything but the unreserved characters of an IRI, like ENCODE_FOR_URI in SPARQL. */
+	private static String encode(String segment) {
+		return URLEncoder.encode(segment, StandardCharsets.UTF_8)
+				.replace("+", "%20").replace("*", "%2A").replace("%7E", "~");
 	}
 
 	private static void logMissingObject(Kind kind, boolean unknown, EventRef ref) {
@@ -312,12 +353,12 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 	}
 
 	/**
-	 * The last segment of the version IRI, which is also the version id of the version: the version id of the event,
-	 * or the event time when that id is already taken.
+	 * The version id of a version whose IRI ends with it: the version id of the event, or the event time when that id
+	 * is already taken.
 	 *
 	 * @param previous the last state of the object, null when it is unknown
 	 */
-	private static String versionSegment(String version, String revisionOf, ObjectState previous, EventRef ref) {
+	private static String uniqueVersionId(String version, String revisionOf, ObjectState previous, EventRef ref) {
 		if (version.equals(revisionOf)) {
 			LOGGER.info("Version id {} of {} (event {}) is the corrected version id: the version IRI uses the event time {}",
 					version, ref.objectIri(), ref.eventId(), ref.time());
@@ -534,11 +575,12 @@ public class ChangeEventVersionCreator implements LdiOneToManyTransformer {
 		return GEMIST_EVENT.equals(name) || INHOUD_CORRECTIE.equals(name) ? name : null;
 	}
 
-	private String correctedVersionId(Resource root) {
+	/** The value of a predicate on the node that describes what the correction corrects; null when absent. */
+	private String corrected(Resource root, Property predicate) {
 		Statement corrected = root.getProperty(corrects);
 		return corrected == null || !corrected.getObject().isResource()
 				? null
-				: lexical(corrected.getResource(), correctedVersion);
+				: lexical(corrected.getResource(), predicate);
 	}
 
 	/** The lexical form of a literal, or the IRI of a named node; null when absent. */

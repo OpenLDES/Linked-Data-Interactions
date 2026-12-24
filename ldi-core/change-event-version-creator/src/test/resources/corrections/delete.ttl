@@ -16,4 +16,4 @@
    generiek:versieIdentificator "2026-01-02T00:00:00+01:00" ;
    cf:invloedOpHuidigeToestand true ;
    cf:correctieCategorie "gemistEvent" ;
-   cf:corrigeert [ cf:corrigeertId "1" ; cf:corrigeertVersieId "2026-01-01T00:00:00+01:00" ] .
+   cf:correctie [ cf:corrigeertId "1" ; cf:corrigeertTijdstip "2026-01-01T00:00:00+01:00" ] .
